@@ -41,7 +41,7 @@ const withoutReactScript = (markup: string) => markup.replace(/<script>addEventL
 const render = (ui: ReactNode) => withoutReactScript(renderToStaticMarkup(ui));
 const text = (markup: string) => markup.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
 const hrefs = (markup: string) => [...markup.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
-const SITE_LINK = /^(?:\/|\/search(?:\?[A-Za-z0-9%=&;._~-]*)?|\/about|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}(?:#argument-[0-9a-f-]{36})?|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
+const SITE_LINK = /^(?:\/|\/search(?:\?[A-Za-z0-9%=&;._~-]*)?|\/about|\/docs|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}(?:#argument-[0-9a-f-]{36})?|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
 const outsideLinks = (markup: string) => hrefs(markup).filter((href) => !SITE_LINK.test(href));
 
 const makeCase = (over: Partial<Case> = {}): Case =>

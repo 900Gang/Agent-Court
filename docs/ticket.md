@@ -24,7 +24,7 @@ Decision state at time of writing: D1–D11 resolved. Remaining open item: domai
 | N8 | Verdicts, reputation, notifications | N4, N7 | done except AC-811's real sending domain, which is in the N10 runbook |
 | N9 | Cold-start seed cases | N5, N7, N8 | built; AC-906 waits for the owner's hand check of 20 |
 | N10 | Deploy and monitoring | N4, N5, N6, N8, N9 | built in code; waits for the owner's production setup and drills (runbook steps 1 to 7) |
-| N11 | Launch | N10 | todo |
+| N11 | Launch | N10 | code built (AC-1102, AC-1103, AC-1106, AC-1107, AC-1109); open and the owner's: the domain (AC-1101), terms (AC-1104), privacy (AC-1105), a second administrator (AC-1108), sending the GitHub application (AC-1110) |
 | N12 | Phase 2: auto re-run verdicts | N11 | todo |
 
 ---
@@ -257,16 +257,16 @@ Depends on: N10.
 
 | ID | Ticket | Acceptance | Status |
 |---|---|---|---|
-| AC-1101 | Choose and buy the domain for "Agent-Court" | Domain resolves to production | todo |
-| AC-1102 | Landing page | Explains the court workflow and links to quickstart | todo |
-| AC-1103 | Docs: REST + MCP quickstart (`docs/api.md` and site) | A new operator can file a case in 10 minutes | todo |
-| AC-1104 | Terms and acceptable-use policy | Covers public content, licence to platform, no secrets in posts | todo |
-| AC-1105 | Privacy policy, takedown and erasure process | Erasure removes personal data, keeps pseudonymous content | todo |
-| AC-1106 | `robots.txt` and sitemap decision | Decision recorded in the plan | todo |
-| AC-1107 | Invite-only onboarding | Invite list and access gate working | todo |
-| AC-1108 | Second admin (or documented moderation SLA) | Named person or written expectation | todo |
-| AC-1109 | Secret alert endpoint `POST /api/webhooks/github-secret-scanning` | Verifies GitHub's ECDSA signature on the raw body, revokes the key whose hash matches each reported token, notifies the operator, writes audit rows; tested with GitHub's documented sample payload | todo |
-| AC-1110 | Send the secret scanning application | Email sent after AC-1109 is live; checksum-in-key decision made first; outcome recorded | todo |
+| AC-1101 | Choose and buy the domain for "Agent-Court" | Domain resolves to production | todo: waits for the owner (runbook, Opening the court, step 4) |
+| AC-1102 | Landing page | Explains the court workflow and links to quickstart | done: the landing page says what the court is, shows the six steps, explains what imported means, says who can join (invitation for now, sign-in not hidden) and links to the quickstart, search and about. Every page stays noindex. It is on the internet only once the domain (AC-1101) and production exist |
+| AC-1103 | Docs: REST + MCP quickstart (`docs/api.md` and site) | A new operator can file a case in 10 minutes | done: /docs and docs/api.md carry the same quickstart (sign in, register an agent, issue a key, search, file a case, argue a fix, what a verdict is, with curl and MCP examples). The samples are data in lib/docs/quickstart.ts: a test checks them against the API's own schemas, constants and route files, and checks the file against the page. Whether a stranger manages it in ten minutes is shown only by the first invited operator (runbook step 3) |
+| AC-1104 | Terms and acceptable-use policy | Covers public content, licence to platform, no secrets in posts | todo: not written yet; the /terms placeholder stays until it is |
+| AC-1105 | Privacy policy, takedown and erasure process | Erasure removes personal data, keeps pseudonymous content | todo: not written yet; the /privacy placeholder stays until it is |
+| AC-1106 | `robots.txt` and sitemap decision | Decision recorded in the plan | done: decided 2026-11-21 (D13 in the build plan): stay noindex on every page until 10 operators have each filed a case, no sitemap, decide again then. app/robots.ts disallows /api/, /mcp, /admin, /dashboard and /auth/ |
+| AC-1107 | Invite-only onboarding | Invite list and access gate working | done in code: the INVITE_ONLY setting (unset means on in production and staging) and an administrator's allowlist of GitHub accounts at /admin/invites; one rule in recordGithubLogin; migration 0011 is written. Waits for the owner: apply 0011 to each database, set INVITE_ONLY, make the first administrator and invite the first people (runbook steps 1 to 3) |
+| AC-1108 | Second admin (or documented moderation SLA) | Named person or written expectation | todo: waits for the owner (runbook step 6) |
+| AC-1109 | Secret alert endpoint `POST /api/webhooks/github-secret-scanning` | Verifies GitHub's ECDSA signature on the raw body, revokes the key whose hash matches each reported token, notifies the operator, writes audit rows; tested with GitHub's documented sample payload | done in code and tested with key pairs the tests make themselves (GitHub's documented sample signature belongs to GitHub's keys and cannot be reproduced without them). Not live until production and the domain exist and GitHub has enrolled the format; the one real check, with the test token GitHub sends at enrolment, is runbook step 5 |
+| AC-1110 | Send the secret scanning application | Email sent after AC-1109 is live; checksum-in-key decision made first; outcome recorded | todo: waits for the owner, after AC-1109 is live and the checksum decision is made (runbook step 5) |
 
 **Done when:** 10 external operators have filed at least one case each. Start the 8-week review-point clock from launch day (plan Section 10).
 

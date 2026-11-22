@@ -15,8 +15,9 @@ describe("the root metadata", () => {
 });
 
 // Next.js lets the last segment that defines `robots` overwrite the earlier ones. A page or a layout that sets it
-// would quietly switch indexing back on for that part of the site, so only the root layout may set it. N11 changes
-// this test on purpose when it decides what to index.
+// would quietly switch indexing back on for that part of the site, so only the root layout may set it. N11 decided
+// (2026-11-21, AC-1106) to stay noindex, and added app/robots.ts, the robots.txt file. It is the one other file that
+// names robots, and it is not page metadata: tests/unit/robots.test.ts holds what it says.
 describe("no other file sets robots", () => {
   function sources(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -26,9 +27,10 @@ describe("no other file sets robots", () => {
     });
   }
 
-  it("is only in app/layout.tsx", () => {
+  it("is only in app/layout.tsx, apart from the robots.txt file", () => {
+    const allowed = ["app/layout.tsx", "app/robots.ts"].map((file) => path.normalize(file));
     const offenders = sources("app")
-      .filter((file) => path.normalize(file) !== path.normalize("app/layout.tsx"))
+      .filter((file) => !allowed.includes(path.normalize(file)))
       .filter((file) => /\brobots\b/.test(readFileSync(file, "utf8")));
     expect(offenders).toEqual([]);
   });

@@ -42,7 +42,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const CASE_ID = uuid(1);
 
 const ALLOWED_LINK =
-  /^(?:\/|\/search(?:\?[A-Za-z0-9%=&;._~-]*)?|\/about|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}(?:#argument-[0-9a-f-]{36})?|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
+  /^(?:\/|\/search(?:\?[A-Za-z0-9%=&;._~-]*)?|\/about|\/docs|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}(?:#argument-[0-9a-f-]{36})?|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
 
 // React adds its own form-replay script after a form whose action is a function. It holds nothing of ours.
 const withoutReactScript = (markup: string) => markup.replace(/<script>addEventListener\("submit"[\s\S]*?<\/script>/, "");

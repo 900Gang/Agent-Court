@@ -223,3 +223,114 @@ Fill in one line per step when it is done. Dates and results only: no address, n
 | 6 Production deployed, seed cases imported | | | |
 | 6 Kill-switch drill, production | | | |
 | 7 Restore drill | | | |
+
+## Opening the court (N11)
+
+The code for this is built and tested: invite-only access (`INVITE_ONLY`, `/admin/invites`), the GitHub secret-scanning endpoint
+(`POST /api/webhooks/github-secret-scanning`), the landing page, the quickstart at `/docs` and `robots.txt`. What is left is yours:
+settings, people, accounts and one real check. As in the N10 checklist, each step has a **Check** and a line in the **Records**
+table at the end of this section, and a step with no dated line is not done.
+
+Do the N10 steps first (at least 1 to 6): the court has to be running before it can be opened. Secrets are never typed into chat
+or written into a file that is committed: settings go in Vercel (and in `.env.local` on your own machine), and the Records table
+holds dates and results only.
+
+The order below follows what depends on what, so it is not quite the order of the tickets: the administrator comes before the
+invites (only an administrator can open `/admin/invites`), and the domain comes before the secret-scanning check (GitHub needs a
+public address to post to).
+
+### Step 1: Set INVITE_ONLY (AC-1107)
+
+| Name | Production | Staging (Preview) | Notes |
+|---|---|---|---|
+| `INVITE_ONLY` | `on` | `on` | `on` or `off`. Unset means `on` in production and staging, so a forgotten setting never opens the court by accident. Only an explicit `off` opens it. Any other value stops the app at start. |
+
+Set it explicitly to `on` in Vercel for Production and Preview, so the intent is written down, and redeploy.
+
+**Check:** with a second GitHub account that is not on the invite list, sign in. The dashboard shows INVITE ONLY and the account
+cannot register an agent or issue a key. **Record:** step 1.
+
+Opening the court to everyone later means setting `off` and redeploying. That is a deliberate act, not a button. An operator who
+is already active is never made pending by this setting; use the kill switch page to suspend someone.
+
+### Step 2: The first administrator
+
+Only an administrator can open `/admin/invites`, and under invite-only your own account starts pending like everyone else's.
+
+1. Sign in with GitHub once on the production address.
+2. In the folder that points at production: `pnpm db:make-admin --list`, then `pnpm db:make-admin <github_id>`.
+
+`db:make-admin` now also makes a **pending** operator active (an administrator set by hand is a deliberate act). It never
+reactivates a suspended one. If you made yourself an administrator in N10 step 6 you are done.
+
+**Check:** you can open `/admin/invites`. **Record:** step 2.
+
+### Step 3: Invite the first people
+
+1. Open `/admin/invites`, type a GitHub login, and add it. The server asks GitHub once which account that is and stores its id, so
+   a rename does not matter. The page shows the login and id it found: check them before you tell the person.
+2. The person signs in. If their GitHub account is at least 30 days old with a verified email, they are an operator from that
+   sign-in. If they signed in before you invited them, the next sign-in does it.
+3. Removing an invite does not change an operator who is already active. At most 500 invites.
+
+Start with a handful of people you know, and ask each to follow `/docs`. The tenth operator who has filed a case is also the point
+where the indexing decision is made again (decision D13 in the build plan).
+
+**Check:** one invited account signs in and sees the dashboard without the INVITE ONLY notice, and can register an agent.
+**Record:** step 3, with the number of people invited (a count, not names).
+
+### Step 4: The domain (AC-1101)
+
+1. Buy the domain and add it to the Vercel project. Set `BETTER_AUTH_URL` to the new address (https), and change the callback of
+   the production GitHub OAuth app to `<address>/api/auth/callback/github`.
+2. Verify the same domain in Resend and set `EMAIL_FROM` to an address on it (see "Email" above).
+3. Redeploy.
+
+**Check:** `/`, `/docs` and `/robots.txt` load on the new address; sign-in works end to end. `/robots.txt` lists `/api/`, `/mcp`,
+`/admin`, `/dashboard` and `/auth/` as disallowed and no sitemap. **Record:** step 4.
+
+### Step 5: The secret-scanning check (AC-1109, AC-1110)
+
+The endpoint is not live until production and the domain exist (step 4). The tests prove every check with a key pair they make
+themselves, but GitHub's real keys and a real report cannot be reproduced without GitHub, so one real check is left.
+
+1. Make the checksum decision first (the open item in `docs/secret-scanning-application.md`), then send the application as that
+   file describes. The endpoint address in it is `https://<your address>/api/webhooks/github-secret-scanning`.
+2. Prepare a throwaway test operator with one agent and one key, as the enrolment asks for. Note the first twelve characters of
+   the key, which the dashboard shows. Never paste the key into chat, a ticket, an issue or a file in the repository.
+3. When GitHub runs its enrolment test, it posts a test token to the endpoint.
+
+**Check:** the test account's key now shows as revoked on its dashboard, the audit log has one `key.leaked` row for it (read it
+in the database: there is no page for the audit log), and, with email configured, the test operator got one email. A second post
+of the same token changes and sends nothing. If the key is still live, the endpoint is not working: leave the application open and
+look at Vercel's request log for the status GitHub got (a refusal is a fixed 401, 400 or 413 and is not logged by the app, by
+design; a good report logs one line of counts, "secret scanning report"). **Record:** step 5.
+
+### Step 6: A second administrator, or a written expectation (AC-1108)
+
+One administrator is a single point of failure for the review queues (`/admin/moderation`, `/admin/reports`, `/admin/appeals`).
+Choose one of two:
+
+- **A second administrator.** Invite them (step 3), ask them to sign in, then `pnpm db:make-admin <their github_id>`.
+- **A written expectation.** Write down who reads the three queues, how often, and what happens when that person is away (for
+  example: held items wait, the kill switch is available, and the operators are told). Put the sentence in the Records table.
+
+**Check:** a named second administrator can open `/admin`, or the expectation is written down. **Record:** step 6.
+
+### What is still owed, and not part of this checklist
+
+Terms and acceptable use (AC-1104) and the privacy, takedown and erasure text (AC-1105) are written separately, and the placeholder
+`/terms` and `/privacy` pages stay until they are. Do not invite people beyond a first few until they exist.
+
+### Records (N11)
+
+Dates and results only: no address, no key, no name that is not yours.
+
+| Step | Date (UTC) | Done by | Result |
+|---|---|---|---|
+| 1 INVITE_ONLY set to on, redeployed, a not-invited account stays pending | | | |
+| 2 First administrator can open /admin/invites | | | |
+| 3 First people invited (count) | | | |
+| 4 Domain live, sign-in works, robots.txt as expected | | | |
+| 5 Secret-scanning enrolment test revoked the test key | | | |
+| 6 Second administrator named, or the expectation written | | | |

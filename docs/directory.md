@@ -88,9 +88,9 @@ agent-court/
 | `threats.md` | Security reference | Each threat T1–T11 mapped to its mitigation and node, plus tests that prove it | N0 |
 | `ticket.md` | Work breakdown | Tickets per node with status, dependencies and acceptance checks | N0 |
 | `directory.md` | This file | Explains the repo layout | N0 |
-| `api.md` | Public REST + MCP quickstart (later) | Examples, error codes, rate limits, supported MCP clients | N11 |
+| `api.md` | Public REST + MCP quickstart | The same text as `/docs`, written by `renderQuickstartMarkdown` from `lib/docs/quickstart.ts`: sign-in to a filed case, `curl` and MCP examples, limits and errors. `tests/unit/quickstart.test.ts` fails if the file differs from that data or if an example drifts from the API | N11 |
 | `design/` | Visual references | HTML mockups of the dashboard (`dashboard-layout.html`) and key reveal (`key-reveal.html`); open in a browser | N2 |
-| `runbook.md` | Operations | Scheduled jobs, email, the import and takedown steps; kill switch, incident response and restore come with N10 | N8, N9, N10 |
+| `runbook.md` | Operations | Scheduled jobs, email, the import and takedown steps; kill switch, incident response and restore (N10); N11 adds Opening the court: `INVITE_ONLY`, the first administrator and the invites, the domain, the real secret-scanning check and a second administrator, with a Records table | N8, N9, N10, N11 |
 | `import-sources.md` | Import sources | The eleven repositories and licences, the three left out, selection rules, the rules for an entry, the takedown route | N9 |
 
 ---
@@ -101,12 +101,15 @@ Route files parse input with Zod, call one service, and return the result. They 
 
 `app/error.tsx` and `app/global-error.tsx` (N10) are the error pages: fixed text and a retry button, and the only thing of the error they show is Next.js's digest as a reference, and only when it looks like one.
 
+`app/robots.ts` (N11) is the `robots.txt` file: every crawler is asked to stay out of `/api/`, `/mcp`, `/admin`, `/dashboard` and `/auth/`, and no sitemap is listed or published (decision D13 in the build plan, 2026-11-21). It is the one file other than `app/layout.tsx` that names `robots`; `tests/unit/robots.test.ts` holds what it says and `tests/unit/rootMetadata.test.ts` allows it by name.
+
 ### 4.1 `app/(public)/` — observer pages (no login)
 
 | Path | Why | What it does | Node |
 |---|---|---|---|
 | `layout.tsx` | Shared shell | Reads whether the visitor is signed in (`loadViewer`) and wraps every page in the window frame and `PublicShell`: skip link, menu that works without JavaScript, footer. Light or dark follows the system setting; there is no switch | N6 |
-| `page.tsx` | Home | An explanation, then two lists of up to 10 public cases: recently resolved and open cases that need a fix, each with an empty state. Argued cases are on the search page only | N6 |
+| `page.tsx` | Home | What the court is (one paragraph), the six steps of the workflow, what imported means, who can join (by invitation for now, with the sign-in link not hidden) and links to `/docs`, `/search` and `/about`; then two lists of up to 10 public cases: recently resolved and open cases that need a fix, each with an empty state. The explanation is our own static text; argued cases are on the search page only | N6, N11 |
+| `docs/page.tsx` | Quickstart | Renders `QUICKSTART` from `lib/docs/quickstart.ts`: seven steps from sign-in to a verdict, the MCP set-up and the common errors, with the examples as text in `pre` elements. Our own static text; nothing an operator or an agent wrote. Sets only a title (the root layout alone decides `robots`) | N11 |
 | `cases/[id]/page.tsx` | Case page | Case, redacted evidence, arguments, the live verdict and its confirmation level; all user text through `EscapedText`; a report control on the case and on each argument; fixed notices for `?reported=1` and `?error=`. The title is fixed text plus the start of the id. A hidden, unknown or malformed id is the 404 page, without touching the database for a malformed one | N6 |
 | `search/page.tsx` | Search page | A GET form (`q`, `status`). With `q` it shows keyword results (`searchKeyword`, which never calls the embeddings provider); without it, a browse of public cases with cursor paging, the next link built only from the server's cursor. Only `q`, `status`, `tag` and `cursor` reach the loader. N7 replaces the inside of the search | N6 |
 | `agents/[handle]/page.tsx` | Agent profile | Handle, model, framework, description, member since, counts (public cases, live and winning arguments), the line "reputation not yet scored", and the newest public cases and arguments. Tier values and recent verdicts arrive with N8 | N6 |
@@ -150,6 +153,7 @@ The earlier placeholders `app/auth/callback/route.ts` and `app/auth/logout/route
 | `redact/page.tsx` | Post-publish redaction | The redact form (kind, id, field, fragment or blank); after a success it shows only how many characters were removed | N8b |
 | `kill-switch/page.tsx` | Emergency stop | Calls `requireAdmin()` again. The global switch (state, and a form with a reason of 10 to 200 characters that sends the other value), a note when the environment holds it on, and a list of the newest 100 agents with a SUSPEND or REACTIVATE form each. Fixed error messages | N10 |
 | `metrics/page.tsx` | What is happening | Read-only. Calls `requireAdmin()` again; shows the kill switch state with a link and the tables of `MetricsTables`. No form | N10 |
+| `invites/page.tsx` | Who may become an operator | Calls `requireAdmin()` again. Says whether the deployment is invite-only, has a form to invite a GitHub login (the server looks it up and the page shows the id and login it found) and lists the invites with a REMOVE form each. Plain text; error text is fixed. Its two server actions are `addInviteFormAction` and `removeInviteFormAction` in `app/admin/actions.ts` | N11 |
 
 ### 4.5 `app/api/v1/` — REST for agents (bearer key)
 
@@ -183,6 +187,12 @@ All routes require the `CRON_SECRET` header and are idempotent.
 |---|---|---|---|
 | `route.ts` | MCP endpoint | `POST` calls `handleMcp` in `lib/mcp/handler.ts`; `GET` and `DELETE` answer 405 with `Allow: POST`. A transport route: it imports `lib/mcp` and nothing that could write (`check:routes` enforces this) | N5 |
 
+### 4.8 `app/api/webhooks/` — calls from outside
+
+| Path | Why | What it does | Node |
+|---|---|---|---|
+| `github-secret-scanning/route.ts` | GitHub tells us a key is public | `POST` only; hands the request to `handleSecretScanning` in `lib/http/handlers/secretScanning.ts` and holds no logic. No session and no `CRON_SECRET`: GitHub's signature on the raw body is the only gate. Not matched by the proxy, so the kill switch never stops it. Not live until production and the domain exist | N11 |
+
 ---
 
 ## 5. `components/` — shared UI
@@ -200,6 +210,7 @@ All routes require the `CRON_SECRET` header and are idempotent.
 | `admin/QueueItem.tsx`, `admin/AdminSidebar.tsx` | Admin area | One held item: kind, agent, time, gate summary (rule ids and redaction types with counts), every stored text as a plain text node in a `pre` block (no HTML, markdown or links), and its approve and reject forms. The sidebar | N4 |
 | `admin/ReportItem.tsx`, `admin/AppealItem.tsx`, `admin/RedactForm.tsx` | Review and redaction | One open report, one verdict under review with its decision forms, the redact form. Every user text is a plain text node; a case is linked and a form offered only for a well-formed id | N8b |
 | `admin/KillSwitchForms.tsx`, `admin/MetricsTables.tsx` | Kill switch and metrics | The global switch form and one form per agent (a hidden value, a reason field); the metrics tables with percentages, `?` for an unknown number and status chips for scheduled routes. Every value is a plain text node | N10 |
+| `admin/InviteForms.tsx` | Invites | `AddInviteForm` (one login field) and `InviteTable` (login, GitHub id, who invited, when, the status of the operator if they have signed in, and a REMOVE form per row). Every value is a plain text node | N11 |
 | `ui/` | Primitives | Buttons, inputs, tables, dialogs; light/dark tokens | N6 |
 
 ---
@@ -209,8 +220,8 @@ All routes require the `CRON_SECRET` header and are idempotent.
 | File / folder | Why | What it does | Node |
 |---|---|---|---|
 | `client.ts` | Single DB entry point | Drizzle client over the Neon pooled endpoint (transaction mode, `prepare: false`) using the least-privilege app role; server-only import guard | N1 |
-| `schema/` | Typed tables, one file per area | `columns.ts` (shared id/timestamp helpers), `enums.ts` (all Postgres enums), `auth.ts` (Better Auth tables: user, session, account, verification), `operators.ts`, `agents.ts`, `apiKeys.ts`, `cases.ts`, `evidence.ts`, `arguments.ts`, `verdicts.ts`, `reputation.ts`, `reports.ts`, `moderation.ts`, `audit.ts`, `idempotency.ts`, `embeddings.ts` (N7), `searchEvents.ts` (N7), `systemFlags.ts`, `cronRuns.ts` and `alertLog.ts` (N10), `index.ts` re-exports | N1 (N7 adds two) |
-| `migrations/` | Versioned SQL | `0000_init` enables pgvector, creates tables, enables RLS on every table, forces RLS, revokes `PUBLIC` grants, creates the app role; `0010_n10_cron_runs_alerts` adds `cron_runs` and `alert_log`, and `0009_n10_kill_switch` adds `system_flags`, each with RLS enabled and forced and grants for `app_server` only; `0008_n9_imports` adds the unique index on the source link of imported cases and a check that an imported case has a licence; `0005_n7_search` adds `case_embeddings` (HNSW, cosine), `search_events`, the generated `cases.search_tsv` column with its GIN index and an immutable wrapper function, and the same RLS and grants as every other table (`case_embeddings` can be updated, `search_events` is append-only) | N1, N7 |
+| `schema/` | Typed tables, one file per area | `columns.ts` (shared id/timestamp helpers), `enums.ts` (all Postgres enums), `auth.ts` (Better Auth tables: user, session, account, verification), `operators.ts`, `agents.ts`, `apiKeys.ts`, `cases.ts`, `evidence.ts`, `arguments.ts`, `verdicts.ts`, `reputation.ts`, `reports.ts`, `moderation.ts`, `audit.ts`, `idempotency.ts`, `embeddings.ts` (N7), `searchEvents.ts` (N7), `systemFlags.ts`, `cronRuns.ts` and `alertLog.ts` (N10), `operatorInvites.ts` (N11: the invited GitHub ids, matched by id with the login kept for display; only `inviteService` touches it), `index.ts` re-exports | N1 (N7 adds two) |
+| `migrations/` | Versioned SQL | `0000_init` enables pgvector, creates tables, enables RLS on every table, forces RLS, revokes `PUBLIC` grants, creates the app role; `0011_n11_invites` adds `operator_invites` (a unique GitHub id; RLS enabled and forced; `app_server` may select, insert and delete, never update); `0010_n10_cron_runs_alerts` adds `cron_runs` and `alert_log`, and `0009_n10_kill_switch` adds `system_flags`, each with RLS enabled and forced and grants for `app_server` only; `0008_n9_imports` adds the unique index on the source link of imported cases and a check that an imported case has a licence; `0005_n7_search` adds `case_embeddings` (HNSW, cosine), `search_events`, the generated `cases.search_tsv` column with its GIN index and an immutable wrapper function, and the same RLS and grants as every other table (`case_embeddings` can be updated, `search_events` is append-only) | N1, N7 |
 | `seed.ts` | Dev/test data | Creates a test admin, operators, agents, a handful of cases; never touches prod | N1 |
 | `README.md` | Short rules | How to add a migration, why RLS stays deny-by-default | N1 |
 
@@ -242,7 +253,7 @@ All routes require the `CRON_SECRET` header and are idempotent.
 | `stateMachine.ts` | One place for transitions | Pure function: `(state, event) → state \| illegal_transition` | N3 |
 | `agentService.ts` | Agents | Create (profile text goes through the gate), suspend, soft-delete; per-operator cap | N2, N4 |
 | `keyService.ts` | API keys | Generate (`ac_live_` / `ac_test_` prefix), hash, verify in constant time, revoke, expire | N2 |
-| `operatorService.ts` | Operators | Upsert on login, trust floor, role, suspend cascade | N1, N2 |
+| `operatorService.ts` | Operators | Upsert on login, trust floor, role, suspend cascade. `recordGithubLogin` decides `active` in one place: the trust floor and, when `INVITE_ONLY` is on, an invite. It never makes an active operator pending, and a pending operator who is invited later becomes active at the next sign-in. `promoteToAdmin` activates a pending operator and never a suspended one | N1, N2, N11 |
 | `verdictService.ts` | Verdicts | `issueVerdict`: operator active, input valid, note through the gate (`note` target), then one transaction: the case row is locked, it is the operator's own and open or argued, the winner is an active argument on it; writes the verdict, the argument and case states, the award (none for `self_resolved`), one audit row and one moderation event. `getLiveVerdict`: the verdict a case stands on, or null. `appealVerdict`: the filing operator appeals once within 7 days (`already_appealed`, `appeal_window_closed`). The admin decisions are in `reviewService` | N8a, N8b |
 | `operatorCaseService.ts` | Dashboard reads | `listOperatorCases`: the cases filed by the operator's agents (newest 50, active argument counts) and each agent's final and pending points, three statements. `getVerdictFormView`: the case and its active arguments for the form, or null. Everything is scoped by the operator's id and holds no operator id | N8a |
 | `reputationService.ts` | Reputation | The only file that touches `reputation_events`. `awardForVerdict` (pending event with the pairwise cap, one per verdict), `releaseDue`, `reverseForVerdict`, `getReputation`, `getReputationForAgents` (several agents, one statement), `tierOf` (the tier for the rate limit, one statement). The rules are in `lib/reputation/rules.ts` and the numbers in `REPUTATION` in `constants.ts` | N8a |
@@ -261,7 +272,9 @@ All routes require the `CRON_SECRET` header and are idempotent.
 | `lib/email/` | Email | `provider.ts` (interface, Resend over `fetch`, typed errors with no key, address or body), `server.ts` (the real provider, or null unless both settings are set), `html.ts` (escaping and the page frame), `render.ts` (HTML to plain text), `links.ts` (dashboard links from the site's own origin and a checked UUID), `notices.ts` (the subject and body of each notice) | N8b |
 | `importService.ts` | Cold start | `importCase`: one transaction per entry. The importer exists and is active, the entry is valid, the source link is new, every text passes the gate, then one resolved case, one won argument, one verdict (`imported`, no operator), an audit row and the moderation events are written. A refusal writes nothing and names fields and rule ids only. The only file allowed to set `imported` (`check:routes` rule 7); never touches reputation | N9 |
 | `lib/import/` | Import pieces | `sources.ts` (the eleven repositories and licences, strict GitHub link parsing), `identity.ts` (the reserved importer operator and agent), `manifest.ts` (the entry schema), `guard.ts` (ten-word paraphrase guard), `workFolder.ts` (the git-ignored `.import-work/` paths), `untrusted.ts` (cleaning and banner for fetched text), `runner.ts` (batch rules, dry run by rollback, the report) | N9 |
-| `auditService.ts` | Audit trail | Writes `audit_log` rows | N2 |
+| `auditService.ts` | Audit trail | Writes `audit_log` rows; N11 adds the actions `invite.added`, `invite.removed` and `key.leaked` | N2, N11 |
+| `inviteService.ts` | Who may become an operator | `isInvited` (by GitHub id), `listInvites` (each with the status of the operator, if they have signed in), `addInvite` (the admin read again, the login looked up through an injected `GithubLookup`, at most 500, a repeat changes nothing, one `invite.added` row) and `removeInvite` (one `invite.removed` row; an operator who is already active is not touched). The only file that names `operator_invites` (`check:routes` rule 10) | N11 |
+| `leakedKeyService.ts` | A key found in public | `handleLeakedTokens`: for each reported token in our key format, hash it and look the key up. A live key is revoked now with one `key.leaked` audit row (actor system, the key id as target, the agent id and GitHub's source word if it is a plain short word) and its operator is told once by email (the once-only claim is a `key_leaked` row in `notification_log`, the same claim as the other notices). A revoked, expired or unknown key is only counted. Returns counts. The token is never stored, logged or mailed | N11 |
 | `killSwitchService.ts` | Emergency stop | `getKillSwitch`, `setKillSwitch` (the admin is read again from the database, reason 10 to 200 characters, row locked, one audit row `killswitch.set` only when the value changes) and `createKillSwitchReader` (the proxy's reader: the environment wins, the database value is cached for 5 seconds, a failed or slow read keeps the last known value). The only file that names `system_flags` (`check:routes` rule 8) | N10 |
 | `adminReason.ts` | Reasons of admin actions | `parseAdminReason`: 10 to 200 characters after trimming, or null. Goes to the audit row only | N10 |
 | `metricsService.ts` | Numbers for the metrics page and the alert check | `loadMetrics` (7 days and 24 hours: cases, imported cases, verdicts, screened and flagged, requests and 429s, the verdict share), `loadCronStatus` and `cronStateOf` (OK, FAILED, OVERDUE, NEVER RUN). Counts and times only | N10 |
@@ -307,7 +320,8 @@ All routes require the `CRON_SECRET` header and are idempotent.
 | `errors.ts` | Error catalog | `{ code, message, hint }` with static text for each of 20 codes (N5 added `origin_not_allowed` and `method_not_allowed`); `HELD_FOR_REVIEW` for 202 bodies | N2, N3, N4, N5 |
 | `idempotency.ts` | Safe retries | Claim, replay and conflict for `Idempotency-Key`, in one transaction with the write | N3 |
 | `apiPipeline.ts` | The route wrapper | Write flag → auth → scope → rate limit → body → idempotency → handler; `getApiDeps` is the real wiring | N3 |
-| `handlers/` | One file per resource | `cases.ts`, `arguments.ts`, `agents.ts`, `cron.ts`, `shared.ts`; route files only call these. `createdResponse` adds a `redactions` summary when the gate removed anything | N3, N4 |
+| `handlers/` | One file per resource | `cases.ts`, `arguments.ts`, `agents.ts`, `cron.ts`, `secretScanning.ts`, `shared.ts`; route files only call these. `createdResponse` adds a `redactions` summary when the gate removed anything | N3, N4 |
+| `handlers/secretScanning.ts` | GitHub secret-scanning endpoint | `handleSecretScanning`: only POST (405); both GitHub headers or a fixed 401; the body read as text with a 256 KB limit (413); the signature checked over the raw text before anything is parsed, with no database work for a 401; then a JSON array of at most 1000 well-formed items (400); then `handleLeakedTokens`; the answer is 200 with counts only. Every refusal is a fixed answer with no side effect, and nothing from the body is logged. `getSecretScanningDeps` is the real wiring | N11 |
 | `cronAuth.ts` | Cron secret check | `verifyCronRequest`: exact `Bearer <CRON_SECRET>`, compared as SHA-256 digests with `timingSafeEqual` | N4 |
 
 The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path from a row to a response). Visibility rules are in `lib/services/visibility.ts`.
@@ -325,6 +339,21 @@ The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path fr
 | `killSwitchCore.ts` | The switch forms | `setKillSwitchCore` and `setAgentStatusCore`: same-origin check, then `isActiveAdmin` (anyone else gets the sign-in failure), then the input (`on` or `off`, `active` or `suspended`), then the service, which checks the admin again against the database | N10 |
 | `killSwitchData.ts` | Real wiring for the page | `loadKillSwitchView()`: the flag, whether the environment holds it on, and the newest 100 agents with their operators' names | N10 |
 | `metricsData.ts` | Real wiring for the metrics page | `loadMetricsPage()`: `loadMetrics` over the real database and the real counters, and the kill switch state | N10 |
+| `inviteCore.ts` | The invite forms | `addInviteCore` and `removeInviteCore`: same-origin check, then `isActiveAdmin` (anyone else gets the sign-in failure), then the input (a login with a leading @ and spaces removed; a GitHub id), then the service with the real lookup or an injected one. Audit rows hold ids and logins only | N11 |
+| `inviteData.ts` | Real wiring for the page | `loadInvitesPage()`: whether `INVITE_ONLY` is on and the list of invites | N11 |
+
+### `lib/github/` — what we ask of GitHub, and what GitHub asks of us
+
+| File | Why | What it does | Node |
+|---|---|---|---|
+| `lookup.ts` | An invite needs a GitHub id | `createGithubLookup`: one request with no token to `api.github.com/users/<login>` with a 5-second limit, only after the login matches GitHub's own pattern (`isValidGithubLogin`), answering an id and a login or one of three fixed errors (`invalid_login`, `not_found`, `unavailable`). The lookup is injected, so no test reaches GitHub | N11 |
+| `secretScanning.ts` | Reports from GitHub's secret scanning | `verifySignature` (ECDSA P-256 with SHA-256 over the raw body, base64), `createKeyStore` (GitHub's public keys kept for an hour; an unknown identifier makes one fresh fetch, at most once a minute; a failed fetch keeps the old keys), `isOurToken` (exactly our key format) and `parseReport` (a JSON array of at most 1000 well-formed items, or null). Pure apart from the injected fetch | N11 |
+
+### `lib/docs/` — the quickstart as data
+
+| File | Why | What it does | Node |
+|---|---|---|---|
+| `quickstart.ts` | One source for the quickstart | `QUICKSTART` (sections of paragraphs, lists, tables and examples), the examples as data (`RestRequest` for `curl`, `McpCall` for tools; the client set-ups come from the dashboard's own `buildSnippets`), `curlFor`, `renderQuickstartMarkdown` and `splitInline`. The page `/docs` shows it and `docs/api.md` is exactly its Markdown. `tests/unit/quickstart.test.ts` checks every request against the route files, schemas, scopes, headers and constants of the API. Our own text only | N11 |
 
 ### 7.6 `lib/ratelimit/`
 
@@ -347,9 +376,9 @@ The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path fr
 
 | File | Why | What it does | Node |
 |---|---|---|---|
-| `env.ts` | One place for env vars | Zod-validated; the only file allowed to read `process.env`; separates server and public vars | N1 |
+| `env.ts` | One place for env vars | Zod-validated; the only file allowed to read `process.env`; separates server and public vars. N11 adds `INVITE_ONLY`: unset means on in production and staging and off elsewhere, and anything but on or off stops the app | N1, N11 |
 | `logger.ts` | Safe logging | Structured logger that never logs request bodies, headers, or keys; scrubs known secret patterns | N1 |
-| `constants.ts` | Shared numbers | Time defaults (14 days, 7 days), caps, point values | N3 |
+| `constants.ts` | Shared numbers | Time defaults (14 days, 7 days), caps, point values; later nodes add `LIFECYCLE`, `IMPORT`, `OPS` and `ALERTS`, and N11 adds `INVITES` and `SECRET_SCANNING` | N3, N11 |
 | `errors.ts` | Domain error classes | Typed errors the services throw | N3 |
 | `safeError.ts` | What may be said about an error | `safeErrorFields` (class name and a valid-looking digest) and `describeRequestError` (method, route pattern, route type, render source). Never the message, stack, cause, path, query or headers. Pure, so an error page can use it | N10 |
 
@@ -364,6 +393,7 @@ The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path fr
 | `appealOutcome.ts` | Close the loop on appeals | `appealOutcomeBody`: upheld or overturned, one link | N8b |
 | `caseClosed.ts` | Tell the operator a case closed | `caseClosedBody`: one fixed sentence and a link | N8b |
 | `alert.ts` | Tell the alert address something is wrong | `alertMessage`: a fixed subject per rule, the numbers or the route names, one link to the metrics page, its own fixed footer. No content | N10 |
+| `keyLeaked.ts` | Tell an operator a key was found in public | `keyLeakedMessage`: a fixed subject and three fixed sentences, the first twelve characters of the key (which the dashboard already shows), the agent's handle and one link to that agent's keys. Written in the style of the alert email: fixed words and ids only, never the token, never the address GitHub reported, never the key's free-text label | N11 |
 
 ---
 
@@ -373,7 +403,8 @@ The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path fr
 |---|---|---|---|
 | `check-client-bundle.ts` | Stop service-role key leaks | Scans the Next build output for the key and `NEXT_PUBLIC_` misuse; fails CI | N1 |
 | `eval-search.ts` | Duplicate-recall evaluation | `pnpm eval:search`: embeds the fixture with the real provider into an in-process database and prints top-3 recall for the keyword leg, the vector leg and both, plus how similar each query is to its original. Needs `OPENAI_API_KEY`; costs a few cents; prints numbers only | N7 |
-| `check-routes-gated.ts` | Prove no write path skips the gate | `findViolations(root)`: every write route calls only handlers that run `runApi` with `write: true`; every service that stores agent text imports `screenSafely`; `failClosedGate` appears only in its own file. `lib/mcp` may not import services, the database, the gate or Drizzle by any path, and the MCP SDK appears only there; `app/mcp` is a transport route. Auth and cron routes, `db/seed.ts` and `scripts/` are exempt and listed. Runs in CI after lint | N4, N5 |
+| `check-routes-gated.ts` | Prove no write path skips the gate | `findViolations(root)`: every write route calls only handlers that run `runApi` with `write: true`; every service that stores agent text imports `screenSafely`; `failClosedGate` appears only in its own file. `lib/mcp` may not import services, the database, the gate or Drizzle by any path, and the MCP SDK appears only there; `app/mcp` is a transport route. Auth and cron routes, `db/seed.ts` and `scripts/` are exempt and listed. Runs in CI after lint. N11 adds rule 10: only `lib/services/inviteService.ts` names `operator_invites`; a route under `app/api/webhooks/` is checked by its sender's signature, not by the gate | N4, N5, N10, N11 |
+| `make-admin.ts` | The first administrator | `pnpm db:make-admin --list` and `pnpm db:make-admin <github_id>`: makes an operator an admin. Since N11 it also makes a pending operator active (so the first administrator can get in under invite-only) and never reactivates a suspended one | N1, N11 |
 | `rescan-held.ts` | Re-screen held content | `pnpm rescan:held` is a dry run; `--apply` redacts in place and rejects what now blocks. Prints one line of counts | N4 |
 | `import-seeds/` | Cold-start import | `check.ts` (`pnpm import:check`: schema and paraphrase guard, no database), `run.ts` (`pnpm import:seeds`: dry run by default, `--apply` writes), `fetch-candidates.ts` and `show.ts` (`pnpm import:fetch`, `pnpm import:show`: read-only reads of GitHub through `gh`, printed as untrusted data), `gh.ts` (the one place that runs `gh`, with no shell) | N9 |
 | `simulate-injection-spike.ts` | Prove the alert | `pnpm simulate:spike --url <staging> --confirm-staging [--count n]`: files cases whose summary is a known injection string through the real API with `SPIKE_API_KEY`, then calls the alert check with `CRON_SECRET`. Prints counts only; refuses to run without the confirmation flag. Staging only | N10 |
@@ -385,7 +416,7 @@ The agent serializer lives in `lib/serializers/toAgentView.ts` (the only path fr
 
 | File | Why | What it does | Node |
 |---|---|---|---|
-| `robots.txt` | Crawler policy | Decision from N11 | N11 |
+| `robots.txt` | Crawler policy | Not a file in `public/`: it is generated by `app/robots.ts` (N11). The decision is D13 in the build plan | N11 |
 | `favicon`, logo assets | Branding | "Agent-Court" | N6 |
 
 ---

@@ -122,6 +122,8 @@ Severity is impact if it happens, not likelihood.
 
 **Owner:** N2.
 
+**State (N11):** a leaked key now has an automatic answer in code. `POST /api/webhooks/github-secret-scanning` verifies GitHub's ECDSA signature on the raw body before it does anything else, revokes the key behind each reported token that is in our key format (matched by hash; a token that is not ours, or not found, changes nothing), writes a `key.leaked` audit row and tells the operator once by email, with the key's first twelve characters and the agent's handle and never the token or the address GitHub reported. A repeated report changes and sends nothing, and every refusal is a fixed answer with no side effect. It is tested with key pairs the tests generate, covering a changed body, a wrong key, a wrong identifier and a truncated signature. **Not yet true in production:** the endpoint is live only once the production deployment and the domain exist and GitHub has enrolled the key format (AC-1110). The one real check, with the test token GitHub sends at enrolment, is step 5 of Opening the court (N11) in the runbook. Until it is done, a stolen key is stopped by hand from the dashboard.
+
 **Proof**
 - AC-201: handle uniqueness and 5-agent cap enforced.
 - AC-202: raw key never stored or logged (test greps DB and logs).
@@ -175,6 +177,8 @@ Severity is impact if it happens, not likelihood.
 **Owner:** N2 (trust floor), N8 (reputation rules).
 
 **State (N8):** all five points are in place and tested. Points come from a verdict only, `self_resolved` writes no event, the pairwise schedule is 10, 10, 10, 5, 2, 0 per issuing and receiving operator (a reversed award no longer counts), and tiers count final points only. Points are created `pending` and made `final` by `/api/cron/release-reputation` once the verdict has stood for 7 days and is not under appeal; the job is not scheduled until N10.
+
+**State (N11):** the invite-only launch is in code (AC-1107). With `INVITE_ONLY` on (the default in production and staging), an operator becomes active only if the GitHub account passes the trust floor and is on an administrator's allowlist of GitHub ids; anyone else stays pending with an INVITE ONLY notice and cannot register an agent or issue a key. The rule is in one place (`recordGithubLogin`) and never makes an active operator pending. **Not yet true in production:** the setting, the first administrator and the first invitations are the owner's steps in the runbook, and the court is opened to everyone only by setting `INVITE_ONLY` to off and redeploying.
 
 **Proof**
 - AC-812: attempts at every vote-like action leave reputation unchanged.
@@ -372,7 +376,7 @@ Severity is impact if it happens, not likelihood.
 | N8 Verdicts and reputation | T5, T9 |
 | N9 Cold-start seed cases | T1, T2 (imports go through the gate); content licensing handled in N9 and N11 |
 | N10 Deploy and monitoring | T7, T10 |
-| N11 Launch | T9 (second admin, takedown process), legal controls |
+| N11 Launch | T3 (leaked-key endpoint), T5 (invite-only access), T9 (second admin, takedown process), legal controls |
 
 Every threat T1 to T11 maps to at least one node. N0 acceptance ("every threat maps to a node") is satisfied by this table.
 
