@@ -32,7 +32,8 @@ export const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
 ];
 
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".next", ".git"]);
-const PROTECTED_ROUTE_PREFIXES = ["app/api/auth/", "app/api/cron/"];
+// Auth and cron routes check their own secret. A webhook route is verified by the sender's signature (N11: GitHub secret scanning).
+const PROTECTED_ROUTE_PREFIXES = ["app/api/auth/", "app/api/cron/", "app/api/webhooks/"];
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"] as const;
 const STUB_FILE = "lib/safety/stub.ts";
 

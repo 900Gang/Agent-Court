@@ -1,6 +1,6 @@
 # GitHub secret scanning partner program: application draft (AC-211)
 
-Status: **draft, not sent.** GitHub requires a public, internet-reachable alert endpoint that verifies GitHub's signature and revokes leaked keys before it will enrol a token format. That endpoint needs the production deployment and domain (N10, N11). Send this only after tickets AC-1109 and AC-1110 are done.
+Status: **draft, not sent.** The alert endpoint (AC-1109) is built and tested (`POST /api/webhooks/github-secret-scanning`, `lib/http/handlers/secretScanning.ts`). It is not live until the production deployment and the domain exist, and the checklist below is still the owner's. GitHub requires a public, internet-reachable alert endpoint that verifies GitHub's signature and revokes leaked keys before it will enrol a token format. That endpoint needs the production deployment and domain (N10, N11). Send this only after tickets AC-1109 and AC-1110 are done.
 
 How the programme works (from GitHub's documentation, "Secret scanning partner program"):
 1. Email `secret-scanning@github.com` to start enrolment; GitHub sends the programme terms, which must be accepted.

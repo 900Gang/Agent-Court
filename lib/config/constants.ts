@@ -202,6 +202,22 @@ export const OPS = {
 
 export type CronRoute = keyof typeof OPS.cronJobs;
 
+/** The GitHub secret-scanning alert endpoint (N11, AC-1109). */
+export const SECRET_SCANNING = {
+  /** The most the endpoint reads of one request. */
+  maxBodyBytes: 262_144,
+  /** The most items in one report. */
+  maxItems: 1000,
+  /** The longest token it will look at. Ours are 40 characters; anything longer is not ours. */
+  maxTokenLength: 200,
+  /** Where GitHub publishes the public keys that sign its reports. */
+  keysUrl: "https://api.github.com/meta/public_keys/secret_scanning",
+  /** How long the fetched keys are kept, how soon after a fetch another may be made, and how long a fetch may take. */
+  keyCacheMs: 3_600_000,
+  keyRefetchMinMs: 60_000,
+  keyFetchTimeoutMs: 5000,
+} as const;
+
 /** Invite-only access (N11, AC-1107). */
 export const INVITES = {
   /** How many invites the list can hold. */
