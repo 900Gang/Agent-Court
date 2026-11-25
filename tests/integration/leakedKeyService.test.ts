@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { operators } from "@/db/schema";
 import { hashApiKey } from "@/lib/auth/apiKey";
 import { handleLeakedTokens, type LeakDeps } from "@/lib/services/leakedKeyService";
-import { issueKey } from "@/lib/services/keyService";
+import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { createRecordingMailer, throwingMailer } from "../helpers/email";
 import { createFixtures } from "../helpers/fixtures";
 import { createTestDb, type TestDb } from "../helpers/db";
@@ -196,7 +196,7 @@ describe("the operator's notice", () => {
     expect(mailer.messages).toHaveLength(0);
   });
 
-  it("gives the claim back when the send fails, so a later report can try again, and still revokes the key", async () => {
+  it("gives the claim back when the send fails, and still revokes the key", async () => {
     const a = await liveKey();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const mailer = createRecordingMailer();
@@ -204,7 +204,46 @@ describe("the operator's notice", () => {
     const first = await handleLeakedTokens(t.db, report(a.key), deps({ mailer }));
     expect(first).toMatchObject({ revoked: 1, notified: 0 });
     expect(await claims()).toHaveLength(0);
+    expect(mailer.messages).toHaveLength(0);
     expect((await keyRow(a.keyId)).revoked_at).not.toBeNull();
+  });
+
+  it("tells the operator on a later report when the first send failed, once, and not on a third", async () => {
+    const a = await liveKey();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const failing = createRecordingMailer();
+    failing.failNext();
+    const first = await handleLeakedTokens(t.db, report(a.key), deps({ mailer: failing }));
+    expect(first).toMatchObject({ revoked: 1, alreadyInactive: 0, notified: 0 });
+    expect(failing.messages).toHaveLength(0);
+
+    // The key is already revoked now, but the operator was never told, so this report sends the notice.
+    const working = createRecordingMailer();
+    const second = await handleLeakedTokens(t.db, report(a.key), deps({ mailer: working }));
+    expect(second).toMatchObject({ revoked: 0, alreadyInactive: 1, notified: 1 });
+    expect(working.messages).toHaveLength(1);
+    expect(working.messages[0].to).toBe("owner@example.test");
+    expect(working.messages[0].text).toContain(a.prefix);
+    expect(await claims()).toHaveLength(1);
+    // No second revocation and no second audit row.
+    expect(await audit()).toHaveLength(1);
+
+    const third = await handleLeakedTokens(t.db, report(a.key), deps({ mailer: working }));
+    expect(third).toMatchObject({ revoked: 0, alreadyInactive: 1, notified: 0 });
+    expect(working.messages).toHaveLength(1);
+    expect(await claims()).toHaveLength(1);
+  });
+
+  it("does not email about a key the operator revoked themselves, which has no key.leaked row", async () => {
+    const a = await liveKey();
+    f.unwrap(await revokeKey(t.db, a.operator, a.keyId, new Date(NOW.getTime() - 3_600_000)));
+    const mailer = createRecordingMailer();
+    const summary = await handleLeakedTokens(t.db, report(a.key), deps({ mailer }));
+    expect(summary).toMatchObject({ revoked: 0, alreadyInactive: 1, notified: 0 });
+    expect(mailer.messages).toHaveLength(0);
+    expect(mailer.attempts).toBe(0);
+    expect(await claims()).toHaveLength(0);
+    expect(await audit()).toHaveLength(0);
   });
 
   it("logs the class of a send failure and nothing from its message", async () => {

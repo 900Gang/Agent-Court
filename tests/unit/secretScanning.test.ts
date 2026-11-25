@@ -10,7 +10,7 @@ function newKeyPair(curve: "prime256v1" | "secp384r1" = "prime256v1") {
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: curve });
   return { pem: publicKey.export({ type: "spki", format: "pem" }).toString(), privateKey };
 }
-const sign = (body: string, privateKey: ReturnType<typeof newKeyPair>["privateKey"]) => createSign("SHA256").update(body).sign(privateKey, "base64");
+const sign = (body: string | Uint8Array, privateKey: ReturnType<typeof newKeyPair>["privateKey"]) => createSign("SHA256").update(body).sign(privateKey, "base64");
 
 // Assembled at run time: the repository is public and scanners flag whole tokens.
 const TOKEN = ["ac_live_", "AbCdEfGh", "IjKlMnOp", "QrStUvWx", "YzAbCdEf"].join("");
@@ -34,6 +34,16 @@ describe("verifySignature", () => {
     expect(verifySignature({ body: body.replace("commit", "commiT"), signature: good, publicKeyPem: pem })).toBe(false);
     expect(verifySignature({ body: body + " ", signature: good, publicKeyPem: pem })).toBe(false);
     expect(verifySignature({ body: " " + body, signature: good, publicKeyPem: pem })).toBe(false);
+  });
+
+  it("takes the body as raw bytes, and judges the bytes: a signature over bytes with a byte order mark fits only those bytes", () => {
+    const withMark = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(body)]);
+    expect(verifySignature({ body: withMark, signature: sign(withMark, privateKey), publicKeyPem: pem })).toBe(true);
+    // The signature of the text without the mark does not fit bytes that have it, and the other way round.
+    expect(verifySignature({ body: withMark, signature: good, publicKeyPem: pem })).toBe(false);
+    expect(verifySignature({ body: new TextEncoder().encode(body), signature: sign(withMark, privateKey), publicKeyPem: pem })).toBe(false);
+    // Bytes that are the text are the same as the text.
+    expect(verifySignature({ body: new TextEncoder().encode(body), signature: good, publicKeyPem: pem })).toBe(true);
   });
 
   it("refuses a body that was parsed and written out again: the check is over the raw text", () => {

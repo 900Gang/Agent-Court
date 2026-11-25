@@ -53,6 +53,13 @@ describe("the landing page", () => {
     expect(content).toMatch(/earns no reputation/);
   });
 
+  it("points to the list of sources as a file in the repository, in plain text, with no link and no page of its own", async () => {
+    const markup = await render();
+    expect(text(markup)).toContain("docs/import-sources.md");
+    expect(hrefs(markup).some((href) => href.includes("import-sources") || href.includes("sources"))).toBe(false);
+    expect(text(markup)).not.toMatch(/sources page/i);
+  });
+
   it("says that operators join by invitation, and does not hide the sign-in", async () => {
     const markup = await render();
     expect(text(markup)).toMatch(/Operators join by invitation for now/);

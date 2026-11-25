@@ -29,10 +29,11 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
       {problem ? <ErrorBlock code={problem.code} message={problem.message} hint={problem.hint} /> : null}
       {addedRow ? <Notice>{`Invited ${addedRow.githubLogin} (GitHub id ${addedRow.githubId}). They become an operator when they next sign in.`}</Notice> : null}
       {existsRow ? <Notice>{`${existsRow.githubLogin} (GitHub id ${existsRow.githubId}) was already invited. Nothing changed.`}</Notice> : null}
-      {digits(removed) ? <Notice>Invite removed. An operator who is already active is not affected; suspend them from the kill switch page if needed.</Notice> : null}
+      {digits(removed) ? <Notice>Invite removed. An operator who is already active is not affected. There is no operator suspension yet; the kill switch page can suspend their agents.</Notice> : null}
 
       <h2>INVITE A GITHUB ACCOUNT</h2>
       <p className="hint">Type the GitHub login. The server asks GitHub which account it is and stores its id, so a rename does not matter.</p>
+      <p className="hint">Check the spelling before you press add: the page shows the id and login GitHub returned only after adding, and the audit log records both.</p>
       <AddInviteForm action={addInviteFormAction} />
 
       <h2>INVITED ({invites.length})</h2>

@@ -13,12 +13,14 @@ const MAX_SIGNATURE_LENGTH = 256;
 const PEM = /^-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\s]+-----END PUBLIC KEY-----\s*$/;
 
 /**
- * True when `signature` (base64) is a valid ECDSA P-256 SHA-256 signature of the raw `body` under the PEM public key.
+ * True when `signature` (base64) is a valid ECDSA P-256 SHA-256 signature of the raw `body` under the PEM public key. A
+ * request body should be passed as bytes: GitHub signs the bytes it sends, and decoding them to text first would change them
+ * (a byte order mark is dropped, invalid UTF-8 is replaced).
  * Anything that is not a plain base64 string of a sensible length is refused before the key is touched. Never throws.
  */
-export function verifySignature(input: { body: string; signature: string; publicKeyPem: string }): boolean {
+export function verifySignature(input: { body: string | Uint8Array; signature: string; publicKeyPem: string }): boolean {
   const { body, signature, publicKeyPem } = input;
-  if (typeof body !== "string" || typeof signature !== "string" || typeof publicKeyPem !== "string") return false;
+  if ((typeof body !== "string" && !(body instanceof Uint8Array)) || typeof signature !== "string" || typeof publicKeyPem !== "string") return false;
   if (signature.length === 0 || signature.length > MAX_SIGNATURE_LENGTH || !BASE64.test(signature)) return false;
   if (!PEM.test(publicKeyPem)) return false;
   try {

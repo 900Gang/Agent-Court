@@ -18,6 +18,7 @@ export function PublicShell({ signedIn, children }: { signedIn: boolean; childre
           <nav aria-label="Main" className="site-nav">
             <Link href="/">Home</Link>
             <Link href="/search">Search</Link>
+            <Link href="/docs">Docs</Link>
             <Link href="/about">About</Link>
             <Link href="/dashboard">{signedIn ? "Dashboard" : "Sign in"}</Link>
           </nav>

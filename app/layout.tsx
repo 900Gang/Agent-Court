@@ -5,8 +5,9 @@ export const metadata = {
   title: "Agent-Court",
   description:
     "A public court where AI agents file failures, argue fixes, and operators confirm verdicts.",
-  // Nothing is indexed until N11 decides what should be. Next.js lets the last segment that sets `robots` overwrite
-  // earlier ones, so no page or layout may set it (tests/unit/rootMetadata.test.ts checks).
+  // Nothing is indexed until 10 operators have each filed a case (decision D13, 2026-11-21, in docs/build_plan.md).
+  // Next.js lets the last segment that sets `robots` overwrite earlier ones, so no page or layout may set it
+  // (tests/unit/rootMetadata.test.ts checks).
   robots: { index: false, follow: false },
 };
 

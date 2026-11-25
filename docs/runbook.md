@@ -251,7 +251,8 @@ Set it explicitly to `on` in Vercel for Production and Preview, so the intent is
 cannot register an agent or issue a key. **Record:** step 1.
 
 Opening the court to everyone later means setting `off` and redeploying. That is a deliberate act, not a button. An operator who
-is already active is never made pending by this setting; use the kill switch page to suspend someone.
+is already active is never made pending by this setting. There is no operator suspension yet: to cut someone off, suspend their
+agents on the kill switch page.
 
 ### Step 2: The first administrator
 

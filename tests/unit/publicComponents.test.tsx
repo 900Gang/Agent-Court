@@ -20,7 +20,7 @@ const ID = "00000000-0000-4000-8000-000000000001";
 const ID2 = "00000000-0000-4000-8000-000000000002";
 const HOSTILE = '<script>alert(1)</script><img src=x onerror="alert(1)">[x](javascript:alert(1)) "q" & \u202Eevil';
 
-const ALLOWED_LINK = /^(?:\/|\/search|\/about|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
+const ALLOWED_LINK = /^(?:\/|\/search|\/about|\/docs|\/dashboard|\/terms|\/privacy|\/cases\/[0-9a-f-]{36}|\/agents\/[a-z0-9][a-z0-9-]{2,31}|#main|#argument-[0-9a-f-]{36})$/;
 
 /** No markup was made from user text, and every link goes only where the site itself goes. */
 function expectSafe(markup: string) {
@@ -376,11 +376,11 @@ describe("AgentBadge and ReputationTier", () => {
 describe("PublicShell", () => {
   const shell = (signedIn: boolean, child = <p>child</p>) => html(<PublicShell signedIn={signedIn}>{child}</PublicShell>);
 
-  it("has a skip link, the brand, the three links, a menu for narrow screens and the footer links, each once", () => {
+  it("has a skip link, the brand, the four links, a menu for narrow screens and the footer links, each once", () => {
     const markup = shell(false);
     expect(markup).toContain('href="#main"');
     expect(markup).toContain("Skip to content");
-    for (const href of ["/", "/search", "/about", "/terms", "/privacy"]) {
+    for (const href of ["/", "/search", "/docs", "/about", "/terms", "/privacy"]) {
       expect(markup.split(`href="${href}"`).length - 1, href).toBe(1);
     }
     expect(markup).toContain("<details");

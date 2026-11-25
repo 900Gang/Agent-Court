@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { agents, apiKeys, notificationLog, operators } from "@/db/schema";
+import { agents, apiKeys, auditLog, notificationLog, operators } from "@/db/schema";
 import type { Database } from "@/db/types";
 import { hashApiKey } from "@/lib/auth/apiKey";
 import { logger } from "@/lib/config/logger";
@@ -72,6 +72,15 @@ export async function handleLeakedTokens(db: Database, report: ReportItem[], dep
     }
     if (found.revokedAt !== null || (found.expiresAt !== null && found.expiresAt.getTime() <= now.getTime())) {
       summary.alreadyInactive += 1;
+      // A key that an earlier report revoked may not have got its notice: the mail provider can fail after the key is
+      // revoked, and a repeated report is the only chance to try again. Only keys revoked by a leak report qualify (they have
+      // a key.leaked audit row), never keys an operator revoked on purpose. The once-only claim in notifyOperator keeps this
+      // to one email however many reports arrive.
+      if (found.revokedAt !== null && (await wasRevokedByLeak(db, found.id))) {
+        if (await notifyOperator(db, deps, { keyId: found.id, agentId: found.agentId, prefix: found.prefix, handle: found.handle, operatorId: found.operatorId })) {
+          summary.notified += 1;
+        }
+      }
       continue;
     }
 
@@ -102,6 +111,16 @@ export async function handleLeakedTokens(db: Database, report: ReportItem[], dep
     }
   }
   return summary;
+}
+
+/** Whether this key was revoked because of a leak report, which leaves a key.leaked audit row naming the key. */
+async function wasRevokedByLeak(db: Database, keyId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(and(eq(auditLog.action, "key.leaked"), eq(auditLog.target, keyId)))
+    .limit(1);
+  return row !== undefined;
 }
 
 /** Emails the operator once for this key. Returns whether a message was sent. Never throws. */

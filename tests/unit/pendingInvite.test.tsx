@@ -39,6 +39,33 @@ describe("PendingNotice", () => {
     expect(content).toContain("becomes eligible in 25 days");
   });
 
+  it("tells an old account that is not invited nothing about signing in again, which cannot help without an invite", () => {
+    const content = text(render({ inviteOnly: true, invited: false }));
+    expect(content).toContain("INVITE ONLY");
+    expect(content).not.toContain("old enough");
+    expect(content).not.toContain("sign in again");
+    expect(content).not.toContain("PENDING VETTING");
+  });
+
+  it("does the same when the age of the account cannot be read", () => {
+    const content = text(render({ inviteOnly: true, invited: false, githubCreatedAt: null }));
+    expect(content).toContain("INVITE ONLY");
+    expect(content).not.toContain("Sign in again");
+    expect(content).not.toContain("sign in again");
+  });
+
+  it("still tells a not-invited operator with a young account how many days are left", () => {
+    const content = text(render({ inviteOnly: true, invited: false, githubCreatedAt: new Date(now.getTime() - 29 * 86_400_000) }));
+    expect(content).toContain("becomes eligible in 1 day");
+    expect(content).not.toContain("sign in again");
+  });
+
+  it("keeps the old-enough text for an operator who is not held up by the invite list", () => {
+    for (const props of [{}, { inviteOnly: true, invited: true }, { inviteOnly: false, invited: false }]) {
+      expect(text(render(props))).toContain("Your GitHub account is old enough");
+    }
+  });
+
   it("is fixed text: no value of the operator reaches it", () => {
     const markup = render({ inviteOnly: true, invited: false });
     expect(markup).not.toMatch(/<script/i);

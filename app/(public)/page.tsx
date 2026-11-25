@@ -58,6 +58,7 @@ export default async function HomePage() {
           The court starts with cases that were imported: real failures reported on public GitHub issues and fixed by a
           merged change, rewritten in our own words. Each one carries a link to the original issue and the fix and the
           licence of its repository, is marked imported, and earns no reputation. The court has not verified them.
+          The list of where they came from is kept in the project repository, in the file docs/import-sources.md.
         </p>
       </section>
 

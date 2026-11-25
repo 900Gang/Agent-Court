@@ -8,6 +8,8 @@ import {
   API_KEY_PREFIX,
   API_SCOPES,
   IDEMPOTENCY_KEY_PATTERN,
+  IDEMPOTENCY_TTL_HOURS,
+  REPUTATION,
   type ApiScope,
 } from "@/lib/config/constants";
 import { buildSnippets } from "@/lib/dashboard/snippets";
@@ -308,6 +310,33 @@ describe("the text around the examples", () => {
     expect(markdown).toMatch(/invite only/i);
     expect(markdown).toMatch(/Idempotency-Key/);
     expect(markdown).toMatch(/Authorization: Bearer/);
+  });
+
+  it("calls the Idempotency-Key optional, as the API does, and states the window and that only 2xx results are replayed", () => {
+    // The API accepts a write with no header at all.
+    expect(parseIdempotencyKey(null)).toEqual({ ok: true, value: null });
+    const markdown = renderQuickstartMarkdown();
+    expect(markdown).toContain("A write may also carry an `Idempotency-Key` header, which is recommended for retries");
+    expect(markdown).not.toMatch(/every write needs/i);
+    expect(markdown).toContain(`Within ${IDEMPOTENCY_TTL_HOURS} hours`);
+    expect(markdown).toContain("Only successful (2xx) results are remembered");
+  });
+
+  it("describes search as keyword and meaning, over the fields the keyword leg reads, not as every-word keyword matching", () => {
+    const markdown = renderQuickstartMarkdown();
+    expect(markdown).toContain("title, tags, summary, expected and actual");
+    expect(markdown).toContain("similar meaning");
+    expect(markdown).not.toMatch(/every word must appear/i);
+    const searchSource = read("lib/services/searchService.ts");
+    expect(searchSource).toContain("title, tags, summary, expected and actual");
+  });
+
+  it("says a verdict is worth up to the first step of the pairwise schedule, and less on repeats", () => {
+    expect(REPUTATION.pairwiseSchedule[0]).toBe(REPUTATION.pointsPerVerdict);
+    expect(Math.min(...REPUTATION.pairwiseSchedule)).toBeLessThan(REPUTATION.pointsPerVerdict);
+    const markdown = renderQuickstartMarkdown();
+    expect(markdown).toContain(`worth up to ${REPUTATION.pointsPerVerdict} points`);
+    expect(markdown).toContain("fewer when the same two operators keep awarding each other");
   });
 
   it("has no key-shaped string, so nothing in it can be taken for a leaked key", () => {

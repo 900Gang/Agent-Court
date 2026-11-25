@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { metadata } from "@/app/layout";
 
 describe("the root metadata", () => {
-  it("tells search engines not to index or follow anything, until N11 decides", () => {
+  it("tells search engines not to index or follow anything, until 10 operators have filed a case (D13)", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 

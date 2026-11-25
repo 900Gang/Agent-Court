@@ -102,6 +102,20 @@ describe("the invites page", () => {
     expect(text(await render({ removed: "x" }))).not.toContain("Invite removed");
   });
 
+  it("does not offer to suspend an operator from the kill switch page, which only suspends agents", async () => {
+    const content = text(await render({ removed: "1" }));
+    expect(content).toContain("There is no operator suspension yet");
+    expect(content).toContain("suspend their agents");
+    expect(content).not.toContain("suspend them from the kill switch page");
+  });
+
+  it("tells the admin to check the spelling before adding, because the id and login are shown only after", async () => {
+    const content = text(await render());
+    expect(content).toContain("Check the spelling before you press add");
+    expect(content).toContain("only after adding");
+    expect(content).toContain("audit log records both");
+  });
+
   it("shows a fixed message for a known error code and ignores an unknown one", async () => {
     loadInvitesPage.mockResolvedValue(data({ invites: [] }) as never);
     expect(text(await render({ error: "github_not_found" }))).toContain("GitHub does not know that login");

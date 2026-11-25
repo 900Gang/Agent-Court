@@ -21,7 +21,7 @@ const IDENTIFIER = "key-id-1";
 const GITHUB = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const GITHUB_PEM = GITHUB.publicKey.export({ type: "spki", format: "pem" }).toString();
 const ATTACKER = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-const sign = (body: string, privateKey = GITHUB.privateKey) => createSign("SHA256").update(body).sign(privateKey, "base64");
+const sign = (body: string | Uint8Array, privateKey = GITHUB.privateKey) => createSign("SHA256").update(body).sign(privateKey, "base64");
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -227,6 +227,55 @@ describe("a request that is not from GitHub: the same fixed 401, no database wor
       bodies.add(`${response.status} ${await response.text()}`);
     }
     expect([...bodies]).toEqual(['401 {"error":"unauthorized"}']);
+  });
+});
+
+describe("the signature is over the raw bytes, not over decoded text", () => {
+  const BOM = [0xef, 0xbb, 0xbf];
+  const bytesOf = (...parts: (number[] | string)[]) =>
+    new Uint8Array(parts.flatMap((part) => (typeof part === "string" ? [...new TextEncoder().encode(part)] : part)));
+  const postBytes = (body: Uint8Array, signature: string) =>
+    new Request(`${BASE}/api/webhooks/github-secret-scanning`, {
+      method: "POST",
+      headers: { "github-public-key-identifier": IDENTIFIER, "github-public-key-signature": signature },
+      body: new Uint8Array(body),
+    });
+
+  it("accepts a signature made over bytes with a byte order mark, then refuses the body as not a report (400, never 401)", async () => {
+    // With ignoreBOM the mark stays in the decoded text, and JSON.parse does not accept it. That strictness is deliberate:
+    // GitHub does not send a mark, so a body with one is not what GitHub signed and sent.
+    const a = await liveKey();
+    const body = bytesOf(BOM, reportBody(a.key));
+    const { mailer, done } = call(postBytes(body, sign(body)));
+    const response = await done;
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "bad_request" });
+    await expectUntouched(a, mailer);
+  });
+
+  it("refuses the same bytes when the signature is the one for the body without the mark: 401", async () => {
+    const a = await liveKey();
+    const plain = reportBody(a.key);
+    const withMark = bytesOf(BOM, plain);
+    const { mailer, done } = call(postBytes(withMark, sign(plain)));
+    expect((await done).status).toBe(401);
+    await expectUntouched(a, mailer);
+  });
+
+  it("answers a signed body that is not UTF-8 with the fixed 400, not a 401, and does nothing", async () => {
+    const a = await liveKey();
+    const body = bytesOf("[]", [0xff]);
+    const { mailer, done } = call(postBytes(body, sign(body)));
+    const response = await done;
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "bad_request" });
+    await expectUntouched(a, mailer);
+  });
+
+  it("answers an unsigned body that is not UTF-8 with 401, before it is decoded", async () => {
+    const body = bytesOf("[]", [0xff]);
+    const response = await handleSecretScanning(postBytes(body, sign("[]", ATTACKER.privateKey)), { db: untouchable, keys: keys(), mailer: null, baseUrl: BASE });
+    expect(response.status).toBe(401);
   });
 });
 

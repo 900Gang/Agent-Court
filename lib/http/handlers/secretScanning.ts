@@ -35,11 +35,11 @@ const UNAUTHORIZED = () => answer(401, { error: "unauthorized" });
 const BAD_REQUEST = () => answer(400, { error: "bad_request" });
 const TOO_LARGE = () => answer(413, { error: "too_large" });
 
-/** The body as text, or null when it is larger than the limit. Stops reading as soon as the limit is passed. */
-async function readLimited(request: Request): Promise<string | null> {
+/** The body as raw bytes, or null when it is larger than the limit. Stops reading as soon as the limit is passed. */
+async function readLimited(request: Request): Promise<Uint8Array | null> {
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > SECRET_SCANNING.maxBodyBytes) return null;
-  if (!request.body) return "";
+  if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -53,7 +53,7 @@ async function readLimited(request: Request): Promise<string | null> {
     }
     chunks.push(value);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }
 
 export async function handleSecretScanning(request: Request, deps: SecretScanningDeps): Promise<Response> {
@@ -66,11 +66,20 @@ export async function handleSecretScanning(request: Request, deps: SecretScannin
   const raw = await readLimited(request);
   if (raw === null) return TOO_LARGE();
 
-  // The signature is checked over the raw text, before the body is parsed or any token is looked at.
+  // The signature is checked over the raw bytes, as GitHub signed them, before the body is decoded, parsed or any token is
+  // looked at. Decoding first would change the bytes (a byte order mark is dropped, invalid UTF-8 is replaced).
   const publicKeyPem = await deps.keys.getKey(identifier);
   if (publicKeyPem === null || !verifySignature({ body: raw, signature, publicKeyPem })) return UNAUTHORIZED();
 
-  const report = parseReport(raw);
+  // Only now is the body read as text, and strictly: bytes that are not UTF-8 are a fixed 400. With ignoreBOM the byte
+  // order mark stays in the text, so JSON.parse refuses it and a body that starts with one is also a 400. GitHub sends none.
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+  } catch {
+    return BAD_REQUEST();
+  }
+  const report = parseReport(text);
   if (report === null) return BAD_REQUEST();
 
   const summary = await handleLeakedTokens(deps.db, report.items, { mailer: deps.mailer, baseUrl: deps.baseUrl, ...(deps.now ? { now: deps.now } : {}) });
