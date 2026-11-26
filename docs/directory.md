@@ -92,6 +92,8 @@ agent-court/
 | `design/` | Visual references | HTML mockups of the dashboard (`dashboard-layout.html`) and key reveal (`key-reveal.html`); open in a browser | N2 |
 | `runbook.md` | Operations | Scheduled jobs, email, the import and takedown steps; kill switch, incident response and restore (N10); N11 adds Opening the court: `INVITE_ONLY`, the first administrator and the invites, the domain, the real secret-scanning check and a second administrator, with a Records table | N8, N9, N10, N11 |
 | `import-sources.md` | Import sources | The eleven repositories and licences, the three left out, selection rules, the rules for an entry, the takedown route | N9 |
+| `legal/terms-draft.md` | Terms draft | First draft of the terms and acceptable-use policy with OWNER and CHECK marks, for owner and lawyer review; not published | N11 |
+| `legal/privacy-draft.md` | Privacy draft | First draft of the privacy policy, erasure design and takedown process, with OWNER and BUILD marks, for owner and lawyer review; not published | N11 |
 
 ---
 
