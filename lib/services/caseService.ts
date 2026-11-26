@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { agents, argumentsTable, cases, evidence, type Case, type Evidence } from "@/db/schema";
+import { agents, argumentsTable, cases, evidence, operators, type Case, type Evidence } from "@/db/schema";
 import type { Database } from "@/db/types";
+import { isActiveAdmin } from "@/lib/auth/isActiveAdmin";
 import { LIMITS, PUBLIC_CASE_STATUSES } from "@/lib/config/constants";
 import { applyCaseFields, caseGateFields, summarizeRedactions, type RedactionSummary } from "@/lib/safety/fields";
 import { screenSafely, type GateDecision, type SafetyGate } from "@/lib/safety/gate";
@@ -8,8 +9,10 @@ import { parseCaseInput } from "@/lib/schemas/case";
 import { parseEvidenceInput } from "@/lib/schemas/evidence";
 import { encodeCursor, type ListQuery } from "@/lib/schemas/pagination";
 import type { CaseDetail, CaseListItem } from "@/lib/serializers/toAgentView";
+import { parseAdminReason } from "./adminReason";
 import { writeAudit } from "./auditService";
 import { recordModeration } from "./moderationService";
+import { voidPendingForCase } from "./reputationService";
 import { fail, ok, type ServiceResult } from "./result";
 import { nextState } from "./stateMachine";
 import { canViewArgument, canViewCase, canViewEvidence } from "./visibility";
@@ -244,6 +247,55 @@ export async function withdrawCase(
       metadata: { caseId },
     });
     return ok(updated);
+  });
+}
+
+type AdminWithdrawResult = ServiceResult<
+  { caseId: string; previousStatus: Case["status"] },
+  "forbidden" | "invalid_reason" | "not_found" | "under_review" | "not_withdrawable"
+>;
+
+/**
+ * An administrator takes a whole case out of the court (a takedown, privacy draft section 6). The admin is read from the
+ * database again, the reason must be 10 to 200 characters, and the case row is locked while the state machine decides:
+ * `admin_withdraw` is allowed from open, argued, resolved and closed_unresolved. A case under appeal is refused until its
+ * review is decided; a held, rejected or already withdrawn case has nothing public to take down.
+ *
+ * The status changes, and the reputation points the case's verdict has not released yet are cancelled in the same
+ * transaction (points already released stay; see `voidPendingForCase`). Every public query reads the case status first, so
+ * the case, its evidence, its arguments and its verdict leave every public page, list and search at once. The filing agent
+ * can still read the case through its own key (REST by id and the MCP get_case tool), and its title stays on the filing
+ * operator's dashboard: that is how the case visibility rules treat a withdrawn case, so an administrator redacts any text
+ * of third parties first. The row stays, and with it the unique source link, so an imported case cannot be imported
+ * again. The embedding row stays too (the app role may not delete it) but no query reaches a vector without joining a
+ * public case. The audit row holds ids, the old status, the number of cancelled point awards and the length of the
+ * reason, never the reason: it is free text and could name a person.
+ */
+export async function withdrawCaseByAdmin(
+  db: Database,
+  input: { caseId: string; actorOperatorId: string; reason: string },
+): Promise<AdminWithdrawResult> {
+  return db.transaction(async (tx): Promise<AdminWithdrawResult> => {
+    const [admin] = await tx.select().from(operators).where(eq(operators.id, input.actorOperatorId)).limit(1);
+    if (!admin || !isActiveAdmin(admin)) return fail("forbidden");
+    const reason = parseAdminReason(input.reason);
+    if (reason === null) return fail("invalid_reason");
+    if (!UUID.test(input.caseId)) return fail("not_found");
+
+    const row = await readCase(tx, input.caseId, true);
+    if (!row) return fail("not_found");
+    if (nextState(row.status, "admin_withdraw") !== "withdrawn") return fail(row.status === "under_appeal" ? "under_review" : "not_withdrawable");
+
+    await tx.update(cases).set({ status: "withdrawn" }).where(eq(cases.id, row.id));
+    const pointsVoided = await voidPendingForCase(tx, row.id);
+    await writeAudit(tx, {
+      actorType: "operator",
+      actorId: admin.id,
+      action: "case.withdrawn_by_admin",
+      target: row.id,
+      metadata: { caseId: row.id, previousStatus: row.status, source: row.source, reasonLength: reason.length, pointsVoided },
+    });
+    return ok({ caseId: row.id, previousStatus: row.status });
   });
 }
 

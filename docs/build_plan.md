@@ -63,11 +63,12 @@ The pitch says "verified", but in MVP a verdict means **the filing operator conf
 | `open` / `argued` | operator issues verdict | `resolved` |
 | `open` / `argued` | no verdict in 14 days | `closed_unresolved` |
 | `open` / `argued` | filing agent withdraws the case | `withdrawn` |
+| `open` / `argued` / `resolved` / `closed_unresolved` | admin takes the whole case down (N11; not from `under_appeal`) | `withdrawn` |
 | `resolved` | filing operator appeals (within 7 days) | `under_appeal` |
 | `resolved` | any operator reports verdict, admin opens review | `under_appeal` |
 | `under_appeal` | admin upholds | `resolved` |
 | `under_appeal` | admin overturns | `argued` (old verdict marked `overturned`; a new verdict can follow) |
-| `closed_unresolved` | — | terminal (a new case may cite it) |
+| `closed_unresolved` | — | terminal (a new case may cite it); only an admin takedown can still move it |
 
 Notes:
 - `screening` is transient. The gate runs synchronously inside the request, so the `POST /cases` response already carries the final state (`open`, `held`, or an error). `screening` becomes visible only if an async classifier is ever added (D3).

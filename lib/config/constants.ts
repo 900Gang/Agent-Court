@@ -218,6 +218,9 @@ export const SECRET_SCANNING = {
   keyFetchTimeoutMs: 5000,
 } as const;
 
+/** The words an administrator types to confirm a step that cannot be undone, how many operators the erase page lists, and the longest search text it uses. */
+export const ADMIN_CONFIRM = { erase: "ERASE", withdraw: "WITHDRAW", operatorListMax: 100, operatorSearchMax: 100 } as const;
+
 /** Invite-only access (N11, AC-1107). */
 export const INVITES = {
   /** How many invites the list can hold. */

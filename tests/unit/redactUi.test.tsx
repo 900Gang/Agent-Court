@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RedactForm } from "@/components/admin/RedactForm";
 
 vi.mock("@/lib/auth/requireAdmin", () => ({ requireAdmin: vi.fn() }));
-vi.mock("@/app/admin/actions", () => ({ moderateFormAction: vi.fn(), reportFormAction: vi.fn(), decideReviewFormAction: vi.fn(), redactFormAction: vi.fn() }));
+vi.mock("@/app/admin/actions", () => ({ moderateFormAction: vi.fn(), reportFormAction: vi.fn(), decideReviewFormAction: vi.fn(), redactFormAction: vi.fn(), withdrawCaseFormAction: vi.fn() }));
 
 import RedactPage from "@/app/admin/redact/page";
 import * as requireAdminModule from "@/lib/auth/requireAdmin";

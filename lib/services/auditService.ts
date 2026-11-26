@@ -31,7 +31,9 @@ export type AuditAction =
   | "agent.reactivated_by_admin"
   | "invite.added"
   | "invite.removed"
-  | "key.leaked";
+  | "key.leaked"
+  | "operator.erased"
+  | "case.withdrawn_by_admin";
 
 /**
  * Appends an audit row attributed to an operator, an agent or the system (a scheduled job). Metadata is scrubbed first, so a bearer

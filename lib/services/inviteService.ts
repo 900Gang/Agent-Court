@@ -16,6 +16,15 @@ export async function isInvited(db: Database, githubId: string): Promise<boolean
   return row !== undefined;
 }
 
+/**
+ * Drops the invite for a GitHub account and says whether there was one. It writes no audit row: it is for the erasure of an
+ * operator, whose own audit row records the step, and an invite audit row would repeat the login that is being erased.
+ */
+export async function dropInviteForErasure(db: Database, githubId: string): Promise<boolean> {
+  const removed = await db.delete(operatorInvites).where(eq(operatorInvites.githubId, githubId)).returning({ id: operatorInvites.id });
+  return removed.length > 0;
+}
+
 export type InviteState = "not_signed_in" | "pending" | "active" | "suspended";
 
 export type InviteRow = {

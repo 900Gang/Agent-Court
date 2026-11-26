@@ -78,6 +78,31 @@ export async function reverseForVerdict(db: Database, verdictId: string): Promis
   return changed.length > 0;
 }
 
+/**
+ * An administrator took the case down, so the points its verdict has not released yet are cancelled: pending events of
+ * that case's verdicts become reversed, the same state an overturned verdict uses. Final events are not touched: points
+ * that were already released stay, and an administrator who wants them gone overturns the verdict first. Returns how
+ * many events changed. Called inside the withdrawal's transaction, so the case and its points change together.
+ *
+ * Why this and not "releaseDue skips withdrawn cases": a skipped event would sit pending for ever on the agent's profile
+ * and in its pending total. A reversed event is a state the app role may already write (no migration), is excluded from
+ * the pairwise cap like any reversed award, and cannot be released by a later run.
+ */
+export async function voidPendingForCase(db: Database, caseId: string): Promise<number> {
+  if (!UUID.test(caseId)) return 0;
+  const changed = await db
+    .update(reputationEvents)
+    .set({ status: "reversed" })
+    .where(
+      and(
+        eq(reputationEvents.status, "pending"),
+        inArray(reputationEvents.verdictId, db.select({ id: verdicts.id }).from(verdicts).where(eq(verdicts.caseId, caseId))),
+      ),
+    )
+    .returning({ id: reputationEvents.id });
+  return changed.length;
+}
+
 /** Final points, pending points and the tier. Only final points count toward the tier. */
 export async function getReputation(db: Database, agentId: string): Promise<Reputation> {
   if (!UUID.test(agentId)) return { points: 0, pending: 0, tier: 0 };

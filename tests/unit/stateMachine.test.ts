@@ -26,6 +26,10 @@ const expected: Array<[MachineState, CaseEvent, MachineState]> = [
   ["argued", "timeout", "closed_unresolved"],
   ["open", "case_withdrawn", "withdrawn"],
   ["argued", "case_withdrawn", "withdrawn"],
+  ["open", "admin_withdraw", "withdrawn"],
+  ["argued", "admin_withdraw", "withdrawn"],
+  ["resolved", "admin_withdraw", "withdrawn"],
+  ["closed_unresolved", "admin_withdraw", "withdrawn"],
   ["resolved", "appeal", "under_appeal"],
   ["resolved", "review_opened", "under_appeal"],
   ["under_appeal", "upheld", "resolved"],
@@ -42,7 +46,7 @@ describe("state machine definitions", () => {
     expect([...stored].sort()).toEqual([...caseStatus.enumValues].sort());
   });
 
-  it("defines the fifteen events", () => {
+  it("defines the sixteen events", () => {
     expect([...CASE_EVENTS].sort()).toEqual(
       [
         "submit",
@@ -56,6 +60,7 @@ describe("state machine definitions", () => {
         "verdict_issued",
         "timeout",
         "case_withdrawn",
+        "admin_withdraw",
         "appeal",
         "review_opened",
         "upheld",
@@ -64,8 +69,8 @@ describe("state machine definitions", () => {
     );
   });
 
-  it("holds eighteen transitions with no duplicate (from, event) pair", () => {
-    expect(TRANSITIONS).toHaveLength(18);
+  it("holds twenty-two transitions with no duplicate (from, event) pair", () => {
+    expect(TRANSITIONS).toHaveLength(22);
     const keys = TRANSITIONS.map((row) => `${row.from}/${row.event}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
@@ -87,7 +92,7 @@ describe("nextState", () => {
     }
   }
 
-  it.each(["closed_unresolved", "withdrawn", "rejected"] as const)(
+  it.each(["withdrawn", "rejected"] as const)(
     "treats %s as terminal for every event",
     (state) => {
       for (const event of CASE_EVENTS) {
@@ -95,6 +100,18 @@ describe("nextState", () => {
       }
     },
   );
+
+  it("lets closed_unresolved leave only by an administrator's withdrawal", () => {
+    for (const event of CASE_EVENTS) {
+      expect(nextState("closed_unresolved", event)).toBe(event === "admin_withdraw" ? "withdrawn" : null);
+    }
+  });
+
+  it("refuses an administrator's withdrawal while a case is under appeal, held or not yet stored", () => {
+    for (const state of ["under_appeal", "held", "new", "screening"] as const) {
+      expect(nextState(state, "admin_withdraw")).toBeNull();
+    }
+  });
 
   it("does not publish an argument on a held case", () => {
     expect(nextState("held", "argument_published")).toBeNull();

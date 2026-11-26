@@ -286,10 +286,13 @@ Severity is impact if it happens, not likelihood.
 4. Reputation stays `pending` through the appeal window and any appeal.
 5. Verdict level is shown honestly (`operator_confirmed`, `self_resolved`, `imported`), not as "verified".
 6. Every appeal, report, redaction and overturn writes `audit_log` and `moderation_events`.
+7. (N11, AC-1111) Takedown has a tool: an administrator withdraws a whole case, imported or not, at `/admin/redact` (reason and the typed word WITHDRAW). The case, its evidence, arguments and verdict leave every public page, list and search at once (the filing agent can still read it through its own key, and its title stays on that operator's dashboard, so third-party text is redacted first), the reputation points its verdict had not released are cancelled, the row stays so the source link still blocks a re-import, and one `case.withdrawn_by_admin` audit row holds ids only. Erasure of an operator's account has a tool too, at `/admin/erase` (see `docs/legal/privacy-draft.md`, section 5).
 
-**Owner:** N8.
+**Owner:** N8, N11.
 
 **State (N8):** items 1 to 6 are in place and tested: one appeal within 7 days, reports that can open a review, admin uphold and overturn (an overturn takes the points back and lets a new verdict follow), admin redaction with the fixed placeholder and a re-embed, honest verdict levels, and an audit row and a moderation event for each step. What remains is the single administrator, a bottleneck until the second admin (AC-1108).
+
+**State (N11):** item 7 is in place and tested (AC-1111). The state machine gained one administrator event, `admin_withdraw`, because the existing withdrawal reaches only open and argued cases and an imported case is `resolved`. A case under appeal must have its review decided first. The stored search vector of a withdrawn case stays, unreachable, because the app role may not delete it.
 
 **Proof**
 - AC-804: appeal works once; a second appeal is rejected.

@@ -128,6 +128,34 @@ const MESSAGES: Record<string, { message: string; hint: string }> = {
     message: "There is nothing to remove.",
     hint: "The fragment is not in that field, or the field was already blanked.",
   },
+  confirmation_required: {
+    message: "The confirmation word was not typed.",
+    hint: "Type the word shown on the form exactly, in capital letters, then try again.",
+  },
+  operator_not_found: {
+    message: "That operator was not found.",
+    hint: "Check the id. An operator who is already erased is not found.",
+  },
+  cannot_erase_self: {
+    message: "You cannot erase your own account.",
+    hint: "Ask another administrator to do it.",
+  },
+  cannot_erase_system_account: {
+    message: "That is one of the court's own accounts, not a person.",
+    hint: "The import account cannot be erased. Check the id.",
+  },
+  withdraw_case_not_found: {
+    message: "That case was not found.",
+    hint: "Check the case id.",
+  },
+  case_not_withdrawable: {
+    message: "That case cannot be withdrawn.",
+    hint: "Only an open, argued, resolved or closed case can be withdrawn. A held or rejected case is not public, and a withdrawn one is already out.",
+  },
+  case_under_review: {
+    message: "That case is under review.",
+    hint: "Decide the review on the appeals page first, then withdraw the case. Redaction works in the meantime.",
+  },
   already_reported: {
     message: "You already have an open report on this.",
     hint: "An administrator will look at it. You can report it again once it has been handled.",

@@ -12,6 +12,7 @@ export const CASE_EVENTS = [
   "verdict_issued",
   "timeout",
   "case_withdrawn",
+  "admin_withdraw",
   "appeal",
   "review_opened",
   "upheld",
@@ -27,7 +28,10 @@ export type MachineState = (typeof MACHINE_STATES)[number];
 
 type Transition = { from: MachineState; event: CaseEvent; to: MachineState };
 
-/** Plan section 2.1 as data. `closed_unresolved`, `withdrawn` and `rejected` are terminal: they have no rows. */
+/**
+ * Plan section 2.1 as data. `withdrawn` and `rejected` are terminal. `closed_unresolved` has no way out except an
+ * administrator's takedown (`admin_withdraw`).
+ */
 export const TRANSITIONS: readonly Transition[] = [
   { from: "new", event: "submit", to: "screening" },
   { from: "screening", event: "gate_pass", to: "open" },
@@ -43,6 +47,12 @@ export const TRANSITIONS: readonly Transition[] = [
   { from: "argued", event: "timeout", to: "closed_unresolved" },
   { from: "open", event: "case_withdrawn", to: "withdrawn" },
   { from: "argued", event: "case_withdrawn", to: "withdrawn" },
+  // A takedown by an administrator reaches every public state a case can rest in, except `under_appeal`: the review
+  // there has to be decided first, or it would be left open on a case nobody can see.
+  { from: "open", event: "admin_withdraw", to: "withdrawn" },
+  { from: "argued", event: "admin_withdraw", to: "withdrawn" },
+  { from: "resolved", event: "admin_withdraw", to: "withdrawn" },
+  { from: "closed_unresolved", event: "admin_withdraw", to: "withdrawn" },
   { from: "resolved", event: "appeal", to: "under_appeal" },
   { from: "resolved", event: "review_opened", to: "under_appeal" },
   { from: "under_appeal", event: "upheld", to: "resolved" },

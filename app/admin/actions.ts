@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { moderateCore } from "@/lib/admin/actionsCore";
+import { eraseOperatorCore } from "@/lib/admin/eraseCore";
 import { addInviteCore, removeInviteCore } from "@/lib/admin/inviteCore";
 import { setAgentStatusCore, setKillSwitchCore } from "@/lib/admin/killSwitchCore";
 import { redactCore } from "@/lib/admin/redactCore";
 import { decideReviewCore, handleReportCore } from "@/lib/admin/reviewCore";
+import { withdrawCaseCore } from "@/lib/admin/withdrawCore";
 import { buildActionDeps } from "@/lib/dashboard/context";
 import { invalidateKillSwitch } from "@/lib/http/killSwitchRuntime";
 
@@ -88,4 +90,28 @@ export async function removeInviteFormAction(formData: FormData): Promise<void> 
   const result = await removeInviteCore(await buildActionDeps(), { githubId: field(formData, "githubId") });
   revalidatePath("/admin/invites");
   redirect(result.ok ? "/admin/invites?removed=1" : `/admin/invites?error=${encodeURIComponent(result.error.code)}`);
+}
+
+// Plain form post: on success it comes back with ?done=1 (or ?already=1 when the account was erased before), on failure
+// with ?error=<code>. Nothing about the person is put in the address.
+export async function eraseOperatorFormAction(formData: FormData): Promise<void> {
+  const result = await eraseOperatorCore(await buildActionDeps(), {
+    operatorId: field(formData, "operatorId"),
+    reason: field(formData, "reason"),
+    confirm: field(formData, "confirm"),
+  });
+  revalidatePath("/admin/erase");
+  if (!result.ok) redirect(`/admin/erase?error=${encodeURIComponent(result.error.code)}`);
+  redirect(result.value.alreadyErased ? "/admin/erase?already=1" : "/admin/erase?done=1");
+}
+
+// Plain form post, on the redact page: on success it comes back with ?withdrawn=1, on failure with ?error=<code>.
+export async function withdrawCaseFormAction(formData: FormData): Promise<void> {
+  const result = await withdrawCaseCore(await buildActionDeps(), {
+    caseId: field(formData, "caseId"),
+    reason: field(formData, "reason"),
+    confirm: field(formData, "confirm"),
+  });
+  revalidatePath("/admin/redact");
+  redirect(result.ok ? "/admin/redact?withdrawn=1" : `/admin/redact?error=${encodeURIComponent(result.error.code)}`);
 }

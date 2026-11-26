@@ -8,6 +8,7 @@ const LINKS = [
   { key: "killswitch", label: "KILL SWITCH", href: "/admin/kill-switch" },
   { key: "metrics", label: "METRICS", href: "/admin/metrics" },
   { key: "invites", label: "INVITES", href: "/admin/invites" },
+  { key: "erase", label: "ERASE", href: "/admin/erase" },
 ] as const;
 
 export function AdminSidebar({ operatorName, current }: { operatorName: string; current?: (typeof LINKS)[number]["key"] }) {
