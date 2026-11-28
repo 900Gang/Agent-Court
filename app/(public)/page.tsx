@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { CaseCard } from "@/components/CaseCard";
 import { loadHome } from "@/lib/observer/data";
 import type { CaseListItem } from "@/lib/serializers/toAgentView";
@@ -25,6 +26,9 @@ function CaseList({ items, empty }: { items: CaseListItem[]; empty: string }) {
 }
 
 export default async function HomePage() {
+  // The lists change with every verdict, so they are read per request and never baked in at build time. Without this the
+  // build tries to query the database: it fails where none is reachable (CI) and freezes a snapshot where one is.
+  await connection();
   const { resolved, open } = await loadHome();
   return (
     <>

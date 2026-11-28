@@ -7,6 +7,7 @@ import { IMPORT } from "@/lib/config/constants";
 import type { CaseListItem } from "@/lib/serializers/toAgentView";
 import type { PublicAgentView, PublicCaseView, PublicVerdict } from "@/lib/services/observerService";
 
+vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), connection: async () => {} }));
 vi.mock("@/lib/observer/data", () => ({
   loadHome: vi.fn(),
   loadCase: vi.fn(),

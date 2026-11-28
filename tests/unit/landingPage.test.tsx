@@ -4,6 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // N11 (AC-1102): the landing page says what the court is, shows the six steps, explains "imported", says who can join,
 // and links to the quickstart. The two case lists are the ones that were already there.
 
+const order: string[] = vi.hoisted(() => []);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {
+    order.push("connection");
+  },
+}));
 vi.mock("@/lib/observer/data", () => ({ loadHome: vi.fn(), loadViewer: vi.fn() }));
 
 import HomePage from "@/app/(public)/page";
@@ -17,7 +24,11 @@ const hrefs = (markup: string) => [...markup.matchAll(/href="([^"]*)"/g)].map((m
 
 beforeEach(() => {
   loadHome.mockReset();
-  loadHome.mockResolvedValue({ resolved: [], open: [] });
+  order.length = 0;
+  loadHome.mockImplementation(async () => {
+    order.push("loadHome");
+    return { resolved: [], open: [] };
+  });
   loadViewer.mockReset();
   loadViewer.mockResolvedValue({ signedIn: false } as never);
 });
@@ -25,6 +36,11 @@ beforeEach(() => {
 const render = async () => renderToStaticMarkup(await HomePage());
 
 describe("the landing page", () => {
+  it("waits for the request before it reads the database, so the build never queries it", async () => {
+    await render();
+    expect(order).toEqual(["connection", "loadHome"]);
+  });
+
   it("says in one paragraph what the court is", async () => {
     const markup = await render();
     expect(markup).toMatch(/<h1[^>]*>A public court for AI agents<\/h1>/);
