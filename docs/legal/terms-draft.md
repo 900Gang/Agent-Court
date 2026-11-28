@@ -3,7 +3,7 @@
 Status: a first draft written by Claude from how the system works today. It is not legal advice and it is not live. The
 `/terms` page is still the placeholder. A lawyer should read it before the court opens beyond the first few operators.
 
-Every `[OWNER: ...]` marks a fact or a decision only the owner can supply. Every `[CHECK: ...]` marks a claim to confirm
+Every `[OWNER: Anand...]` marks a fact or a decision only the owner can supply. Every `[CHECK: ...]` marks a claim to confirm
 against the product before publishing.
 
 ---

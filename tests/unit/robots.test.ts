@@ -24,6 +24,11 @@ describe("robots.txt", () => {
     expect(rules[0].allow).toBeUndefined();
   });
 
+  it("has no robots.txt file in public/, which clashes with app/robots.ts and makes /robots.txt answer 500 in dev", async () => {
+    const { existsSync } = await import("node:fs");
+    expect(existsSync("public/robots.txt")).toBe(false);
+  });
+
   it("lists no sitemap, and the app has no sitemap file", async () => {
     expect(result.sitemap).toBeUndefined();
     const { existsSync } = await import("node:fs");
