@@ -5,6 +5,7 @@ import { handleLeakedTokens, type LeakDeps } from "@/lib/services/leakedKeyServi
 import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { createRecordingMailer, throwingMailer } from "../helpers/email";
 import { createFixtures } from "../helpers/fixtures";
+import { makeValidKey } from "../helpers/makeKey";
 import { createTestDb, type TestDb } from "../helpers/db";
 
 // N11 Task 2 (AC-1109): what happens to a key that GitHub reports. Revoked once, audited once, the operator told once.
@@ -138,9 +139,9 @@ describe("keys that need nothing done", () => {
     expect((await keyRow(a.keyId)).revoked_at).toBeNull();
   });
 
-  it("counts a token in our format that matches no key as unknown, and changes nothing", async () => {
+  it("counts a well-formed token that matches no key as unknown, and changes nothing", async () => {
     const a = await liveKey();
-    const other = a.key.slice(0, -1) + (a.key.endsWith("a") ? "b" : "a");
+    const other = makeValidKey("Un");
     const mailer = createRecordingMailer();
     const summary = await handleLeakedTokens(t.db, report(other), deps({ mailer }));
     expect(summary).toEqual({ items: 1, ignored: 0, unknown: 1, revoked: 0, alreadyInactive: 0, notified: 0 });
@@ -151,6 +152,8 @@ describe("keys that need nothing done", () => {
   it.each([
     ["a token with another prefix", (key: string) => key.replace("ac_live_", "ac_test_")],
     ["a token with a character it cannot have", (key: string) => key.slice(0, -1) + "-"],
+    ["a token with the wrong checksum", (key: string) => key.slice(0, -1) + (key.endsWith("a") ? "b" : "a")],
+    ["a token with one random character changed", (key: string) => key.slice(0, 10) + (key[10] === "a" ? "b" : "a") + key.slice(11)],
     ["a token with text around it", (key: string) => `token=${key}`],
     ["the hash of the key", (key: string) => hashApiKey(key)],
     ["a token that is too long", (key: string) => key + key],

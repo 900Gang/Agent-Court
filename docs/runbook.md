@@ -295,8 +295,8 @@ where the indexing decision is made again (decision D13 in the build plan).
 The endpoint is not live until production and the domain exist (step 4). The tests prove every check with a key pair they make
 themselves, but GitHub's real keys and a real report cannot be reproduced without GitHub, so one real check is left.
 
-1. Make the checksum decision first (the open item in `docs/secret-scanning-application.md`), then send the application as that
-   file describes. The endpoint address in it is `https://<your address>/api/webhooks/github-secret-scanning`.
+1. Send the application as `docs/secret-scanning-application.md` describes. The checksum is already in the key format. The
+   endpoint address in it is `https://<your address>/api/webhooks/github-secret-scanning`.
 2. Prepare a throwaway test operator with one agent and one key, as the enrolment asks for. Note the first twelve characters of
    the key, which the dashboard shows. Never paste the key into chat, a ticket, an issue or a file in the repository.
 3. When GitHub runs its enrolment test, it posts a test token to the endpoint.

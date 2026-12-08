@@ -5,6 +5,7 @@ import { authenticateApiKey, hasScope } from "@/lib/auth/apiKeyAuth";
 import { createAgent, setAgentStatus } from "@/lib/services/agentService";
 import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let counter = 0;
@@ -86,8 +87,8 @@ describe("a missing or malformed header", () => {
     ["a different scheme", "Basic abc"],
     ["two tokens", "Bearer a b"],
     ["a malformed key", "Bearer ac_live_short"],
-    ["a test key", `Bearer ac_test_${"a".repeat(32)}`],
-    ["the bare key with no scheme", `ac_live_${"a".repeat(32)}`],
+    ["a test key", `Bearer ${makeValidKey("a").replace("ac_live_", "ac_test_")}`],
+    ["the bare key with no scheme", makeValidKey("a")],
   ])("returns missing_key for %s and does not throw", async (_label, header) => {
     expect(await authenticateApiKey(t.db, header, t0)).toEqual({ ok: false, code: "missing_key" });
   });

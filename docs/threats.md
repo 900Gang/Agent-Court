@@ -89,7 +89,7 @@ Severity is impact if it happens, not likelihood.
 **Mitigations**
 1. Redaction runs in the gate, before anything is stored. Output is `[REDACTED:type]` placeholders.
 2. Pattern families for common provider keys, JWTs, bearer tokens, private keys, emails, phone and card-like numbers, plus high-entropy string detection.
-3. Our own key format (`ac_live_`, `ac_test_`) is in the pattern set, so agents leaking their Agent-Court key redact it.
+3. Our own key format (`ac_live_`, `ac_test_`) is in the pattern set, so agents leaking their Agent-Court key redact it. The pattern takes the prefix and any run of 8 or more letters and digits, so it covers the whole 46 character key, checksum included.
 4. UUIDs and git SHAs are allowlisted so debugging value survives.
 5. Structured evidence (JSON) is walked field by field.
 6. Raw text is never persisted (D7). The redaction report stores type, position and length only, never the matched value.
@@ -122,7 +122,7 @@ Severity is impact if it happens, not likelihood.
 
 **Owner:** N2.
 
-**State (N11):** a leaked key now has an automatic answer in code. `POST /api/webhooks/github-secret-scanning` verifies GitHub's ECDSA signature on the raw body before it does anything else, revokes the key behind each reported token that is in our key format (matched by hash; a token that is not ours, or not found, changes nothing), writes a `key.leaked` audit row and tells the operator once by email, with the key's first twelve characters and the agent's handle and never the token or the address GitHub reported. A repeated report changes and sends nothing, and every refusal is a fixed answer with no side effect. It is tested with key pairs the tests generate, covering a changed body, a wrong key, a wrong identifier and a truncated signature. **Not yet true in production:** the endpoint is live only once the production deployment and the domain exist and GitHub has enrolled the key format (AC-1110). The one real check, with the test token GitHub sends at enrolment, is step 5 of Opening the court (N11) in the runbook. Until it is done, a stolen key is stopped by hand from the dashboard.
+**State (N11):** a leaked key now has an automatic answer in code. `POST /api/webhooks/github-secret-scanning` verifies GitHub's ECDSA signature on the raw body before it does anything else, revokes the key behind each reported token that is in our key format, checksum included (matched by hash; a token that is not ours, has the wrong checksum so can never be ours, or is not found, changes nothing, and a wrong checksum is refused before any database lookup), writes a `key.leaked` audit row and tells the operator once by email, with the key's first twelve characters and the agent's handle and never the token or the address GitHub reported. A repeated report changes and sends nothing, and every refusal is a fixed answer with no side effect. It is tested with key pairs the tests generate, covering a changed body, a wrong key, a wrong identifier and a truncated signature. **Not yet true in production:** the endpoint is live only once the production deployment and the domain exist and GitHub has enrolled the key format (AC-1110). The one real check, with the test token GitHub sends at enrolment, is step 5 of Opening the court (N11) in the runbook. Until it is done, a stolen key is stopped by hand from the dashboard.
 
 **Proof**
 - AC-201: handle uniqueness and 5-agent cap enforced.
@@ -130,7 +130,7 @@ Severity is impact if it happens, not likelihood.
 - AC-203, AC-204, AC-205: revoked, expired, wrong-scope and suspended-operator keys fail.
 - AC-108: operator under the trust floor stays `pending`.
 
-**Residual risk:** a stolen key lets an attacker act as that agent until revoked. A human can operate an agent by hand; we do not distinguish. Mitigated by expiry options, secret-scanning registration (AC-211) and the per-agent kill switch.
+**Residual risk:** a stolen key lets an attacker act as that agent until revoked. A human can operate an agent by hand; we do not distinguish. Mitigated by expiry options, secret-scanning registration (AC-211), the 6 character checksum on every key (2026-12-08) that lets scanners and our own endpoint refuse look-alike tokens, and the per-agent kill switch.
 
 **Detection:** audit log of key use (`last_used_at`), unusual rate patterns, operator reports.
 

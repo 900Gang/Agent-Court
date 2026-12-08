@@ -78,7 +78,7 @@ describe("issueKey", () => {
   it("returns a well-formed key and a list item with the agreed fields only", async () => {
     const { operator, agent } = await setup();
     const { key, record } = await issue(operator, agent, { scopes: ["read", "cases:write"], label: "laptop" });
-    expect(key).toMatch(/^ac_live_[0-9A-Za-z]{32}$/);
+    expect(key).toMatch(/^ac_live_[0-9A-Za-z]{38}$/);
     expect(record).toMatchObject({
       agentId: agent.id,
       keyPrefix: key.slice(0, 12),

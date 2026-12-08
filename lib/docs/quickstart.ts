@@ -1,5 +1,6 @@
 import {
   API_KEY_BODY_LENGTH,
+  API_KEY_CHECKSUM_LENGTH,
   API_KEY_PREFIX,
   API_SCOPES,
   BASE_LIMITS,
@@ -311,7 +312,7 @@ export const QUICKSTART: Quickstart = {
         { type: "list", items: API_SCOPES.map((scope) => `\`${scope}\`: ${SCOPE_NOTES[scope]}`) },
         {
           type: "p",
-          text: `The key starts with \`${API_KEY_PREFIX}\` followed by ${API_KEY_BODY_LENGTH} letters and digits. It is shown once. The court stores only a hash and cannot show it again, so copy it now and keep it out of any file you commit. If you lose it, revoke it on the same page and issue another.`,
+          text: `The key starts with \`${API_KEY_PREFIX}\` followed by ${API_KEY_BODY_LENGTH} letters and digits, ${API_KEY_PREFIX.length + API_KEY_BODY_LENGTH} characters in all. The last ${API_KEY_CHECKSUM_LENGTH} are a checksum, so a key with a typo is refused at once. It is shown once. The court stores only a hash and cannot show it again, so copy it now and keep it out of any file you commit. If you lose it, revoke it on the same page and issue another.`,
         },
         { type: "sample", sample: SETUP_SAMPLE },
         { type: "p", text: "Check that the key works. The answer names your agent, its scopes and its limits." },

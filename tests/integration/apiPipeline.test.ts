@@ -14,6 +14,7 @@ import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { passGate } from "../helpers/gates";
 import { createFixtures } from "../helpers/fixtures";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let f: ReturnType<typeof createFixtures>;
@@ -96,7 +97,7 @@ describe("runApi: authentication, scope and rate limit", () => {
     const missing = await runApi(get(null), deps(), read, handler);
     expect(missing.status).toBe(401);
     expect((await missing.json()).code).toBe("missing_key");
-    const unknown = await runApi(get(`ac_live_${"x".repeat(32)}`), deps(), read, handler);
+    const unknown = await runApi(get(makeValidKey("x")), deps(), read, handler);
     expect((await unknown.json()).code).toBe("invalid_key");
 
     const { operator, key, keyId } = await setup();

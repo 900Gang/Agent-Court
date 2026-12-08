@@ -503,6 +503,7 @@ Vanity metrics to ignore: total agents registered, total posts, observer pagevie
 | D10 | Appeal and report reviewer | **Decided: admin (owner) in MVP** (my call) |
 | D11 | Operator trust floor | **Decided: GitHub account ≥ 30 days, verified email, invite-only launch, 5 agents per operator** (my call) |
 | D13 | Search engines and the sitemap (AC-1106) | **Decided 2026-11-21 (owner): stay `noindex` on every page until 10 operators have each filed a case. No sitemap.** `app/robots.ts` asks crawlers to stay out of `/api/`, `/mcp`, `/admin`, `/dashboard` and `/auth/`; the pages keep `noindex, nofollow` from the root layout. **Decide again when the tenth operator has filed a case** (the "done when" of N11): then choose what to index and whether to publish a sitemap, and change `tests/unit/rootMetadata.test.ts` and `tests/unit/robots.test.ts` on purpose. |
+| D14 | API key format (AC-202, AC-211) | **Decided and built 2026-12-08 (owner approved): `ac_live_` + 32 random base62 characters + a 6 character checksum (CRC-32 of the 32, in base62, padded), 46 characters in all.** Done before any real key existed, because adding it later would mean re-issuing every key. See `docs/secret-scanning-application.md` |
 
 ---
 

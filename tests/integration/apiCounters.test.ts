@@ -7,6 +7,7 @@ import { issueKey } from "@/lib/services/keyService";
 import { passGate } from "../helpers/gates";
 import { createFixtures } from "../helpers/fixtures";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 // N10 Task 3 (AC-1005, AC-1006): runApi counts authenticated requests and the ones it answers with 429.
 
@@ -59,7 +60,7 @@ describe("runApi counters", () => {
   it("does not count a request with no key or a wrong key", async () => {
     const counters = createMemoryCounters();
     await runApi(get(null), deps(counters), read, answer);
-    await runApi(get("ac_live_" + "x".repeat(32)), deps(counters), read, answer);
+    await runApi(get(makeValidKey("x")), deps(counters), read, answer);
     expect(await total(counters, "requests")).toBe(0);
   });
 

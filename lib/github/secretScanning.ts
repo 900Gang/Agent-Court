@@ -119,7 +119,11 @@ export type ReportItem = { token: string; source: string | null };
 
 const SOURCE_WORD = /^[a-z][a-z_-]{0,31}$/;
 
-/** True for a token in our key format and nothing else: the prefix, then 32 letters or digits. */
+/**
+ * True for a token in our key format and nothing else: the prefix, 32 letters or digits, then the right 6 character
+ * checksum for those 32. A token with the wrong checksum can never be one of our keys, so it is refused here, before any
+ * database lookup.
+ */
 export const isOurToken = (value: unknown): value is string => typeof value === "string" && value.length <= SECRET_SCANNING.maxTokenLength && isWellFormedKey(value);
 
 /**

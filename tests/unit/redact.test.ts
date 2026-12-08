@@ -4,6 +4,7 @@ import { normalizeText } from "@/lib/safety/normalize";
 import { PATTERNS } from "@/lib/safety/patterns";
 import { redactText, redactedRatio } from "@/lib/safety/redact";
 import { loadClean, loadSecrets } from "../helpers/corpus";
+import { makeValidKey } from "../helpers/makeKey";
 
 // Values are assembled at run time so no complete token is written in this public repository.
 const j = (...pieces: string[]) => pieces.join("");
@@ -29,6 +30,7 @@ describe("redactText: fixed-format secrets", () => {
     ["npm_token", j("npm", "_", body(36))],
     ["jwt", j("eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJ", "zdWIiOiJ1c3JfMSJ9", ".", urlsafe(43))],
     ["ac_api_key", j("ac", "_live_", body(32))],
+    ["ac_api_key", makeValidKey(body(32))],
     ["email", "person@company.io"],
     ["phone", "+14155550100"],
     ["card", "4111 1111 1111 1111"],

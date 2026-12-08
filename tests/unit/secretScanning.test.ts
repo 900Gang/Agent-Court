@@ -2,6 +2,7 @@ import { createSign, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { SECRET_SCANNING } from "@/lib/config/constants";
 import { createKeyStore, isOurToken, parseReport, verifySignature } from "@/lib/github/secretScanning";
+import { makeValidKey } from "../helpers/makeKey";
 
 // N11 Task 2 (AC-1109): the pure parts of the secret-scanning endpoint. Keys are generated here, so the real cryptography is
 // exercised end to end. GitHub's own sample signature belongs to GitHub's keys and cannot be reproduced.
@@ -12,8 +13,8 @@ function newKeyPair(curve: "prime256v1" | "secp384r1" = "prime256v1") {
 }
 const sign = (body: string | Uint8Array, privateKey: ReturnType<typeof newKeyPair>["privateKey"]) => createSign("SHA256").update(body).sign(privateKey, "base64");
 
-// Assembled at run time: the repository is public and scanners flag whole tokens.
-const TOKEN = ["ac_live_", "AbCdEfGh", "IjKlMnOp", "QrStUvWx", "YzAbCdEf"].join("");
+// Assembled at run time: the repository is public and scanners flag whole tokens. The checksum is worked out, not typed.
+const TOKEN = makeValidKey(["AbCdEfGh", "IjKlMnOp", "QrStUvWx", "YzAbCdEf"].join(""));
 
 describe("verifySignature", () => {
   const { pem, privateKey } = newKeyPair();
@@ -96,12 +97,17 @@ describe("verifySignature", () => {
 });
 
 describe("isOurToken", () => {
-  it("accepts our key format exactly", () => {
+  it("accepts our key format exactly: 46 characters with the right checksum", () => {
+    expect(TOKEN).toHaveLength(46);
     expect(isOurToken(TOKEN)).toBe(true);
   });
 
   it.each([
     ["too short", TOKEN.slice(0, -1)],
+    ["the right shape with the wrong checksum", TOKEN.slice(0, -1) + (TOKEN.endsWith("a") ? "b" : "a")],
+    ["the right shape with one random character changed", TOKEN.slice(0, 12) + (TOKEN[12] === "a" ? "b" : "a") + TOKEN.slice(13)],
+    ["a checksum with its letters in the other case", TOKEN.slice(0, 40) + TOKEN.slice(40).replace(/[A-Za-z]/g, (c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()))],
+    ["the old 40 character format, with no checksum", TOKEN.slice(0, 40)],
     ["too long", TOKEN + "x"],
     ["another prefix", TOKEN.replace("ac_live_", "ac_test_")],
     ["no prefix", TOKEN.slice(8)],

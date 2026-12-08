@@ -12,6 +12,7 @@ import { createGate } from "@/lib/safety/engine";
 import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { createFixtures } from "../helpers/fixtures";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let f: ReturnType<typeof createFixtures>;
@@ -160,7 +161,7 @@ describe("who may connect", () => {
   });
 
   it("answers an unknown key with invalid_key", async () => {
-    const response = await handleMcp(post(`ac_live_${"A".repeat(32)}`, initialize), deps());
+    const response = await handleMcp(post(makeValidKey("A"), initialize), deps());
     expect(response.status).toBe(401);
     expect((await response.json()).code).toBe("invalid_key");
   });
@@ -207,7 +208,7 @@ describe("who may connect", () => {
     const { limiter, requests } = countingLimiter();
     const d = deps({ limiter });
     await handleMcp(post(null, initialize), d);
-    await handleMcp(post(`ac_live_${"A".repeat(32)}`, initialize), d);
+    await handleMcp(post(makeValidKey("A"), initialize), d);
     await handleMcp(post("x", initialize, { origin: "https://evil.example" }), d);
     await handleMcp(new Request(URL_MCP, { method: "GET" }), d);
     expect(requests()).toBe(0);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { keyLeakedMessage } from "@/emails/keyLeaked";
+import { makeValidKey } from "../helpers/makeKey";
 
 // N11 Task 2 (AC-1109): the notice to an operator whose key was found in public. The first twelve characters of the key (the
 // dashboard shows them anyway), the agent's handle and one link. No key, no address from GitHub, no free text.
@@ -42,7 +43,7 @@ describe("keyLeakedMessage", () => {
   });
 
   it("has no field for a full key: only what it is given appears", () => {
-    const full = "ac_live_" + "A".repeat(32);
+    const full = makeValidKey("A");
     const { html, text } = keyLeakedMessage(input);
     expect(html).not.toContain(full);
     expect(text).not.toContain(full);

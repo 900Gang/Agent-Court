@@ -157,6 +157,7 @@ Mitigations, proving tests and residual risks per threat: [`threats.md`](threats
 | D9 | Scheduled jobs | Vercel Cron to `/api/cron/*` with `CRON_SECRET` |
 | D10 | Appeal and report reviewer | Admin (the owner) in MVP |
 | D11 | Operator trust floor | See 2.5 |
+| D14 | API key format | `ac_live_` + 32 random base62 characters + a 6 character CRC-32 checksum in base62, 46 characters in all. Decided and built 2026-12-08, before any real key existed (see `docs/secret-scanning-application.md`) |
 
 ---
 

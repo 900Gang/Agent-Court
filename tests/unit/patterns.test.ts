@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeText } from "@/lib/safety/normalize";
 import { EMAIL_ALLOWED_DOMAINS, PATTERNS, isAllowedEmailDomain, luhnValid } from "@/lib/safety/patterns";
 import { loadClean, loadSecrets } from "../helpers/corpus";
+import { makeValidKey } from "../helpers/makeKey";
 
 // Test values are assembled from short pieces at run time, so no complete token is written in this public repository.
 const j = (...pieces: string[]) => pieces.join("");
@@ -86,6 +87,9 @@ const POSITIVE: Array<{ type: string; secret: string; template?: string }> = [
   { type: "basic_auth_url", secret: "Tr0ub4dor&3xq", template: "DATABASE_URL=postgres://svc_reports:{{S}}@db.internal.example:5432/reports" },
   { type: "basic_auth_url", secret: "p4ss", template: "git clone https://deploy:{{S}}@git.example.com/acme/infra.git" },
   { type: "ac_api_key", secret: j("ac", "_live_", body(32)) },
+  { type: "ac_api_key", secret: makeValidKey(body(32)) },
+  { type: "ac_api_key", secret: j("ac", "_live_", body(38)) },
+  { type: "ac_api_key", secret: j("ac", "_live_", body(64)) },
   { type: "ac_api_key", secret: j("ac", "_test_", body(32, 8)), template: "AGENT_COURT_KEY={{S}}" },
   { type: "ac_api_key", secret: j("ac", "_live_", "abcd1234") },
   { type: "email", secret: "person@company.io" },

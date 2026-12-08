@@ -9,6 +9,7 @@ import { reverseForVerdict } from "@/lib/services/reputationService";
 import { passGate } from "../helpers/gates";
 import { createFixtures } from "../helpers/fixtures";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let f: ReturnType<typeof createFixtures>;
@@ -126,7 +127,7 @@ describe("what a request costs", () => {
     const writer = await agentWithKey(["cases:write"]);
     const spy = vi.spyOn(t.pg, "query");
     expect((await handleListCases(list(null), deps(later))).status).toBe(401);
-    expect((await handleListCases(list(`ac_live_${"A".repeat(32)}`), deps(later))).status).toBe(401);
+    expect((await handleListCases(list(makeValidKey("A")), deps(later))).status).toBe(401);
     expect((await handleListCases(list(writer.key), deps(later))).status).toBe(403);
     expect(reputationStatements(spy)).toBe(0);
   });

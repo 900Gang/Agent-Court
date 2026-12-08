@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { IssueKeyForm } from "@/components/dashboard/IssueKeyForm";
 import { KeyReveal } from "@/components/dashboard/KeyReveal";
 import { RegisterAgentForm } from "@/components/dashboard/RegisterAgentForm";
+import { makeValidKey } from "../helpers/makeKey";
 
 const html = renderToStaticMarkup;
 const text = (markup: string) => markup.replace(/<[^>]+>/g, "");
-const KEY = `ac_live_${"A1".repeat(16)}`;
+const KEY = makeValidKey();
 const noopAction = async () => ({ ok: false as const });
 
 // React reorders attributes when rendering, so look a field up by name and check attributes inside it.

@@ -152,7 +152,7 @@ describe("issueKeyCore", () => {
     const result = await issueKeyCore(deps(operator), agent.id, scopesForm([["expiresInDays", "30"], ["label", "laptop"]]));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.key).toMatch(/^ac_live_[0-9A-Za-z]{32}$/);
+    expect(result.value.key).toMatch(/^ac_live_[0-9A-Za-z]{38}$/);
     expect(result.value.fingerprint).toBe(`${result.value.key.slice(0, 12)}…`);
     expect(result.value.scopes).toEqual(["read", "cases:write"]);
     expect(result.value.expiresAt).toBe(new Date(NOW.getTime() + 30 * DAY).toISOString());

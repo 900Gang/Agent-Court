@@ -7,6 +7,7 @@ import type { KeyStore } from "@/lib/github/secretScanning";
 import { issueKey } from "@/lib/services/keyService";
 import { createRecordingMailer } from "../helpers/email";
 import { createFixtures } from "../helpers/fixtures";
+import { makeValidKey } from "../helpers/makeKey";
 import { createTestDb, type TestDb } from "../helpers/db";
 import { operators } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -130,6 +131,34 @@ describe("a good request", () => {
       expect(response.status).toBe(200);
     }
     expect(await revoked(a.keyId)).toBeNull();
+  });
+
+  it("ignores a token with our shape but the wrong checksum, without touching the database", async () => {
+    const real = makeValidKey("Rt");
+    const lastChar = real.slice(-1);
+    const wrongChecksum = real.slice(0, -1) + (lastChar === "a" ? "b" : "a");
+    const wrongRandom = real.slice(0, 8) + (real[8] === "a" ? "b" : "a") + real.slice(9);
+    const response = await call(post(reportBody(wrongChecksum, wrongRandom)), { db: untouchable }).done;
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ items: 2, ignored: 2, unknown: 0, revoked: 0, alreadyInactive: 0, notified: 0 });
+  });
+
+  it("revokes the live key in a report that also holds a token with the wrong checksum", async () => {
+    const a = await liveKey();
+    const wrong = a.key.slice(0, -1) + (a.key.endsWith("a") ? "b" : "a");
+    const { mailer, done } = call(post(reportBody(wrong, a.key)));
+    const response = await done;
+    expect(await response.json()).toEqual({ items: 2, ignored: 1, unknown: 0, revoked: 1, alreadyInactive: 0, notified: 1 });
+    expect(await revoked(a.keyId)).not.toBeNull();
+    expect(mailer.messages).toHaveLength(1);
+  });
+
+  it("does not revoke the real key when the report holds it with one character changed", async () => {
+    const a = await liveKey();
+    const wrong = a.key.slice(0, 20) + (a.key[20] === "a" ? "b" : "a") + a.key.slice(21);
+    const { mailer, done } = call(post(reportBody(wrong)));
+    expect(await (await done).json()).toMatchObject({ ignored: 1, revoked: 0 });
+    await expectUntouched(a, mailer);
   });
 
   it("answers 200 and still revokes when the mail provider is not set", async () => {

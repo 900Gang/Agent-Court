@@ -5,6 +5,7 @@ import { createMemoryLimiter } from "@/lib/ratelimit/memory";
 import { createAgent, setAgentStatus } from "@/lib/services/agentService";
 import { issueKey, revokeKey } from "@/lib/services/keyService";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let counter = 0;
@@ -97,7 +98,7 @@ describe("GET /api/v1/me: authentication failures", () => {
   });
 
   it("answers 401 invalid_key for a well-formed key that was never issued", async () => {
-    await expectError(await call(limiter(), `Bearer ac_live_${"A".repeat(32)}`), 401, "invalid_key");
+    await expectError(await call(limiter(), `Bearer ${makeValidKey("A")}`), 401, "invalid_key");
   });
 
   it("answers 401 revoked_key", async () => {
@@ -151,7 +152,7 @@ describe("GET /api/v1/me: rate limiting", () => {
   it("does not spend rate limit on requests that fail authentication", async () => {
     const { issued } = await setup();
     const shared = limiter();
-    for (let i = 0; i < 100; i++) await call(shared, `Bearer ac_live_${"B".repeat(32)}`);
+    for (let i = 0; i < 100; i++) await call(shared, `Bearer ${makeValidKey("B")}`);
     for (let i = 0; i < 60; i++) {
       expect((await call(shared, `Bearer ${issued.key}`)).status).toBe(200);
     }

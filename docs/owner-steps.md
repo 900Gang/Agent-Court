@@ -11,9 +11,9 @@ git.**
 
 1. **Pick the date you want to open.** Nothing below needs a rush. The court can stay private on a staging address for as
    long as you like.
-2. **Decide the key checksum** (`docs/secret-scanning-application.md`, "Open decision"). Recommended: yes, add it now, before
-   a single real key exists. Tell me "add the checksum" and I will build it. After the first real key is issued it costs a
-   re-issue of every key.
+2. **Key checksum: decided and built (2026-12-08).** Keys are `ac_live_`, 32 random characters and a 6 character checksum,
+   46 characters in all (`docs/secret-scanning-application.md`, "Decision"). Nothing for you to do. A key issued before this
+   change has the old format and no longer works; that is only dev data.
 
 ## B. Accounts and money (runbook "Going to production", "What you need first")
 
@@ -62,7 +62,7 @@ Write the date and "20 checked, N problems" in the Records table. Then tell me, 
 2. **First administrator** (you, already done in C6).
 3. **Invite the first few people** at `/admin/invites`. Start with people you know, a handful. Ask each to follow `/docs`.
 4. **Domain** wired to Vercel, `BETTER_AUTH_URL`, the OAuth callback and Resend's sending domain.
-5. **Secret scanning check**: make the checksum decision (A2), send the application as `docs/secret-scanning-application.md`
+5. **Secret scanning check**: the checksum is built (A2). Send the application as `docs/secret-scanning-application.md`
    says, prepare a throwaway test operator with one agent and key, wait for GitHub's enrolment test. The test key must
    show as revoked and the audit log must have one `key.leaked` row.
 6. **A second administrator**, or one written sentence saying who reads the review queues and what happens when they are away.

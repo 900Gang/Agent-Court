@@ -2,9 +2,14 @@
 export const MAX_AGENTS_PER_OPERATOR = 5;
 export const MAX_ACTIVE_KEYS_PER_AGENT = 3;
 
-// API keys: `ac_live_` followed by 32 random base62 characters (about 190 bits).
+// API keys: `ac_live_`, then 32 random base62 characters (about 190 bits), then a 6 character base62 CRC-32 checksum of
+// those 32. 46 characters in all. The checksum is not a secret. It lets us and secret scanners refuse a mistyped or
+// invented key before any database lookup.
 export const API_KEY_PREFIX = "ac_live_";
-export const API_KEY_BODY_LENGTH = 32;
+export const API_KEY_RANDOM_LENGTH = 32;
+export const API_KEY_CHECKSUM_LENGTH = 6;
+/** Everything after the prefix: the random part and the checksum. */
+export const API_KEY_BODY_LENGTH = API_KEY_RANDOM_LENGTH + API_KEY_CHECKSUM_LENGTH;
 
 /** Expiry choices in days; null means never. */
 export const KEY_EXPIRY_CHOICES = [30, 90, 365, null] as const;
@@ -208,7 +213,7 @@ export const SECRET_SCANNING = {
   maxBodyBytes: 262_144,
   /** The most items in one report. */
   maxItems: 1000,
-  /** The longest token it will look at. Ours are 40 characters; anything longer is not ours. */
+  /** The longest token it will look at. Ours are 46 characters; anything longer is not ours. */
   maxTokenLength: 200,
   /** Where GitHub publishes the public keys that sign its reports. */
   keysUrl: "https://api.github.com/meta/public_keys/secret_scanning",

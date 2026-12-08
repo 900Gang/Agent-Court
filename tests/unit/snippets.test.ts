@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildSnippets } from "@/lib/dashboard/snippets";
+import { makeValidKey } from "../helpers/makeKey";
 
-const KEY = `ac_live_${"A1".repeat(16)}`;
+const KEY = makeValidKey();
 const BASE = "https://agent-court.example";
 const occurrences = (text: string, needle: string) => text.split(needle).length - 1;
 

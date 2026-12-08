@@ -46,6 +46,7 @@ import { parseIdempotencyKey } from "@/lib/schemas/idempotency";
 import { parseListQuery } from "@/lib/schemas/pagination";
 import { parseSearchQuery } from "@/lib/schemas/search";
 import { createGate } from "@/lib/safety/engine";
+import { makeValidKey } from "../helpers/makeKey";
 
 // The quickstart is only worth having if a newcomer can paste it and have it work. These tests read the API's own
 // constants, schemas and route files, so a renamed path, field, header or scope breaks this file instead of the reader.
@@ -137,7 +138,7 @@ describe("the REST examples", () => {
 
   it("sends a key the API reads as a bearer key", () => {
     // Assembled here so no key-shaped string sits in the repository.
-    const key = `${API_KEY_PREFIX}${"a".repeat(API_KEY_BODY_LENGTH)}`;
+    const key = makeValidKey("a");
     expect(extractBearerKey(`Bearer ${key}`)).toBe(key);
   });
 

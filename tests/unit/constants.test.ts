@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   API_KEY_BODY_LENGTH,
+  API_KEY_CHECKSUM_LENGTH,
   API_KEY_PREFIX,
+  API_KEY_RANDOM_LENGTH,
   API_SCOPES,
   BASE_LIMITS,
   DEFAULT_KEY_EXPIRY_DAYS,
@@ -25,9 +27,16 @@ describe("caps", () => {
 });
 
 describe("key format", () => {
-  it("uses the ac_live_ prefix and a 32 character body", () => {
+  it("uses the ac_live_ prefix, 32 random characters and a 6 character checksum", () => {
     expect(API_KEY_PREFIX).toBe("ac_live_");
-    expect(API_KEY_BODY_LENGTH).toBe(32);
+    expect(API_KEY_RANDOM_LENGTH).toBe(32);
+    expect(API_KEY_CHECKSUM_LENGTH).toBe(6);
+  });
+
+  it("keeps the body length as the random part plus the checksum, 38, so a key is 46 characters", () => {
+    expect(API_KEY_BODY_LENGTH).toBe(38);
+    expect(API_KEY_BODY_LENGTH).toBe(API_KEY_RANDOM_LENGTH + API_KEY_CHECKSUM_LENGTH);
+    expect(API_KEY_PREFIX.length + API_KEY_BODY_LENGTH).toBe(46);
   });
 
   it("offers 30 days, 90 days, 1 year or never, and defaults to 90 days", () => {

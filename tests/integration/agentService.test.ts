@@ -6,6 +6,7 @@ import { createGate } from "@/lib/safety/engine";
 import type { GateInput, SafetyGate } from "@/lib/safety/gate";
 import { blockGate, passGate, throwingGate } from "../helpers/gates";
 import { createTestDb, type TestDb } from "../helpers/db";
+import { makeValidKey } from "../helpers/makeKey";
 
 let t: TestDb;
 let counter = 0;
@@ -293,7 +294,7 @@ describe("writeAudit", () => {
   it("scrubs secrets out of metadata before storing it", async () => {
     const operator = await makeOperator();
     const target = uniq("scrubbed");
-    const apiKey = `ac_live_${"A".repeat(32)}`;
+    const apiKey = makeValidKey("A");
     await writeAudit(t.db, {
       actorType: "operator", actorId: operator.id,
       action: "key.issued",
