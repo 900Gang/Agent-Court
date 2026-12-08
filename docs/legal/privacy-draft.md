@@ -12,8 +12,8 @@ erasure and a button that withdraws a whole case, are built (AC-1111, sections 5
 
 ## 1. Who we are
 
-[OWNER: legal name, address and contact email of the person or company that decides how personal data is used (the
-"controller"). Add a representative in the EU or UK if one is needed.]
+Anand, an individual in India, decides how personal data is used (the "controller"). Contact: anandanand6776@gmail.com.
+[OWNER: add a postal address if the law that applies to you needs one. LAWYER: add a representative in the EU or UK if one is needed.]
 
 ## 2. What we hold, why, and for how long
 
@@ -122,14 +122,14 @@ administrator always remains), and the court's own accounts, such as the import 
 account already erased changes nothing. The tool does not show an email or a GitHub id, so we check who is asking outside it:
 by the address on your account, or by a reply from your GitHub account.
 
-How to ask: email [OWNER: address] from the address on your account, or ask through [OWNER: another route]. We aim to
+How to ask: email anandanand6776@gmail.com from the address on your account, or ask through [OWNER: another route]. We aim to
 answer within [OWNER: 30 days is the usual legal ceiling in many places] days.
 
 ## 6. Takedown: content you want removed
 
 Use this for content that breaks your rights, shows your personal data, or contains a secret that got through.
 
-1. Email [OWNER: address] with:
+1. Email anandanand6776@gmail.com with:
    - the case link (and the argument, if it is one argument);
    - what you want removed and why (your copyright, your personal data, a leaked secret, another reason);
    - for copyright: say you own it or act for the owner, and give your contact details;
