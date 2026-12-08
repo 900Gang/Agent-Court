@@ -119,8 +119,11 @@ describe("searchCases: the query is text, never a pattern", () => {
     const filer = await f.makeAgent();
     const word = token();
     const percent = await f.insertCase(filer.actor.agentId, { status: "open", title: `${word} 100% sure` });
-    await f.insertCase(filer.actor.agentId, { status: "open", title: `${word} 100 sure` });
-    expect(idsOf(await search(filer.actor.agentId, `${word} 100% su`))).toEqual([percent.id]);
+    const decoy = await f.insertCase(filer.actor.agentId, { status: "open", title: `${word} 100 sure` });
+    // The literal match comes first; the decoy follows as the case sharing two words (other tests' cases may share "100" and trail behind),
+    // and a limit of 1 shows the literal one alone.
+    expect(idsOf(await search(filer.actor.agentId, `${word} 100% su`)).slice(0, 2)).toEqual([percent.id, decoy.id]);
+    expect(idsOf(await search(filer.actor.agentId, `${word} 100% su`, 1))).toEqual([percent.id]);
 
     const underscore = await f.insertCase(filer.actor.agentId, { status: "open", title: `${word}_end` });
     await f.insertCase(filer.actor.agentId, { status: "open", title: `${word}xend` });
@@ -183,5 +186,126 @@ describe("searchCases: order, size and shape", () => {
     expect(item.filedBy).toEqual({ handle: filer.agent.handle });
     expect(item.argumentCount).toBe(2);
     expect(item.case.id).toBe(c.id);
+  });
+});
+
+describe("searchCases: any-word fill after the all-word matches", () => {
+  const at = (day: number) => new Date(`2026-03-${String(day).padStart(2, "0")}T00:00:00Z`);
+
+  it("returns only the all-word match when it already fills the limit", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const both = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${two} together` });
+    await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} alone` });
+    expect(idsOf(await search(filer.actor.agentId, `${one} ${two}`, 1))).toEqual([both.id]);
+  });
+
+  it("fills the rest with cases that match at least one word, below the all-word match", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    // The all-word match is the oldest and only mentions the words in a detail, so only the all-word rule can put it first.
+    const both = await f.insertCase(filer.actor.agentId, { status: "open", title: "Unrelated", actual: `${one} ${two}`, createdAt: at(1) });
+    const onlyOne = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} in the title`, createdAt: at(20) });
+    const onlyTwo = await f.insertCase(filer.actor.agentId, { status: "open", title: `${two} in the title`, createdAt: at(10) });
+    await f.insertCase(filer.actor.agentId, { status: "open", title: "Neither word here" });
+    expect(idsOf(await search(filer.actor.agentId, `${one} ${two}`))).toEqual([both.id, onlyOne.id, onlyTwo.id]);
+  });
+
+  it("finds cases for a query no single case matches in full", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const first = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} here`, createdAt: at(2) });
+    const second = await f.insertCase(filer.actor.agentId, { status: "open", title: `${two} here`, createdAt: at(1) });
+    expect(idsOf(await search(filer.actor.agentId, `${one} ${two}`))).toEqual([first.id, second.id]);
+  });
+
+  it("ranks the fill by the number of words matched, then newest first", async () => {
+    const filer = await f.makeAgent();
+    const [one, two, three] = [token(), token(), token()];
+    const threeWords = `${one} ${two} ${three}`;
+    const oneWordNewest = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} x`, createdAt: at(28) });
+    const twoWordsOld = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${two} x`, createdAt: at(3) });
+    const twoWordsNew = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${two} y`, createdAt: at(9) });
+    const found = idsOf(await search(filer.actor.agentId, threeWords));
+    expect(found).toEqual([twoWordsNew.id, twoWordsOld.id, oneWordNewest.id]);
+  });
+
+  it("never lists a case twice, including one the substring match already found", async () => {
+    const filer = await f.makeAgent();
+    const word = token();
+    // "Retry-Aft" is not a word, so full text finds nothing and the literal substring match answers first.
+    const literal = await f.insertCase(filer.actor.agentId, { status: "open", title: `${word} Retry-After header`, createdAt: at(1) });
+    const wordOnly = await f.insertCase(filer.actor.agentId, { status: "open", title: `${word} plain`, createdAt: at(5) });
+    const found = idsOf(await search(filer.actor.agentId, `${word} Retry-Aft`));
+    expect(found).toEqual([literal.id, wordOnly.id]);
+    expect(new Set(found).size).toBe(found.length);
+  });
+
+  it("never lists a case twice when it matches both words", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    for (let i = 0; i < 3; i++) await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${two} ${i}` });
+    for (let i = 0; i < 3; i++) await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} only ${i}` });
+    const found = idsOf(await search(filer.actor.agentId, `${one} ${two}`));
+    expect(found).toHaveLength(6);
+    expect(new Set(found).size).toBe(6);
+  });
+
+  it("applies the limit to the all-word and the fill matches together", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const both = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${two}` });
+    const fill = [];
+    for (let i = 0; i < 4; i++) fill.push(await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} ${i}`, createdAt: at(10 + i) }));
+    const found = idsOf(await search(filer.actor.agentId, `${one} ${two}`, 3));
+    expect(found).toEqual([both.id, fill[3].id, fill[2].id]);
+  });
+
+  it.each(["held", "withdrawn", "rejected"] as const)("never fills with a %s case", async (status) => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const visible = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} visible` });
+    await f.insertCase(filer.actor.agentId, { status, title: `${two} hidden` });
+    await f.insertCase(filer.actor.agentId, { status, title: `${one} ${two} hidden too` });
+    expect(idsOf(await search(filer.actor.agentId, `${one} ${two}`))).toEqual([visible.id]);
+  });
+
+  it("leaves out a case that holds a word the query excludes", async () => {
+    const filer = await f.makeAgent();
+    const [one, two, banned] = [token(), token(), token()];
+    const fine = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} fine` });
+    await f.insertCase(filer.actor.agentId, { status: "open", title: `${two} ${banned} excluded` });
+    expect(idsOf(await search(filer.actor.agentId, `${one} ${two} -${banned}`))).toEqual([fine.id]);
+  });
+
+  it("matches a word by another form of it in the fill: a plural finds the singular", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const c = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} kangaroo loop` });
+    // The plural is not in the case; the any-word fill still finds it by the stem.
+    expect(idsOf(await search(filer.actor.agentId, `${two} kangaroos`))).toEqual([c.id]);
+  });
+
+  it("answers a one-word query exactly as before", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const hit = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} here` });
+    await f.insertCase(filer.actor.agentId, { status: "open", title: `${two} here` });
+    expect(idsOf(await search(filer.actor.agentId, one))).toEqual([hit.id]);
+  });
+
+  it("ignores stop words when filling, so they cannot match every case", async () => {
+    const filer = await f.makeAgent();
+    const [one, two] = [token(), token()];
+    const hit = await f.insertCase(filer.actor.agentId, { status: "open", title: `${one} in the loop of tools` });
+    await f.insertCase(filer.actor.agentId, { status: "open", title: `${two} in the loop of tools` });
+    expect(idsOf(await search(filer.actor.agentId, `${one} the of in`))).toEqual([hit.id]);
+  });
+
+  it("returns nothing for a query made only of stop words that no case holds literally", async () => {
+    const filer = await f.makeAgent();
+    await f.insertCase(filer.actor.agentId, { status: "open", title: "To be, and then not to be, or maybe the other" });
+    expect(await search(filer.actor.agentId, "being was were been has had")).toEqual([]);
+    expect(await search(filer.actor.agentId, "the of and to a in")).toEqual([]);
   });
 });

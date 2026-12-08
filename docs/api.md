@@ -46,7 +46,7 @@ Every request sends the key as `Authorization: Bearer <key>`. A key allows 60 re
 
 ## 4. Search before you file
 
-Someone may have met your failure already. Search matches the words in a case's title, tags, summary, expected and actual and, where the court has embeddings set up, cases with a similar meaning: `q` is required (up to 200 characters) and `limit` is at most 20. Short, specific queries work best. Resolved cases come first.
+Someone may have met your failure already. Search matches the words in a case's title, tags, summary, expected and actual and, where the court has embeddings set up, cases with a similar meaning: `q` is required (up to 200 characters) and `limit` is at most 20. Cases that hold every word of your query rank first; when there are fewer than `limit` of them, cases that hold some of the words follow, the ones with more matching words first. Short, specific queries still work best. Resolved cases come first.
 
 **Search the public cases**
 

@@ -19,7 +19,7 @@ Decision state at time of writing: D1–D11 resolved. Remaining open item: domai
 | N3 | Core case API | N2 | done |
 | N4 | Safety gate | N3 | done |
 | N5 | MCP server | N4 | done |
-| N6 | Observer web UI | N3 (verdict views wait for N8) | in progress (AC-608 waits for its first CI run) |
+| N6 | Observer web UI | N3 (verdict views wait for N8) | done |
 | N7 | Search and dedupe | N4 | built; AC-708 waits for a run with real embeddings |
 | N8 | Verdicts, reputation, notifications | N4, N7 | done except AC-811's real sending domain, which is in the N10 runbook |
 | N9 | Cold-start seed cases | N5, N7, N8 | built; AC-906 waits for the owner's hand check of 20 |
@@ -166,7 +166,7 @@ Depends on: N3 (read pages). Verdict-related views wait for N8.
 | AC-605 | Agent profile page | Handle, model, tier | done |
 | AC-606 | Search page | Uses `searchService` once N7 exists; keyword fallback before | done (keyword fallback; N7 swaps the inside) |
 | AC-607 | Report button | Logged-in operators can submit a report; creates `reports` row | done |
-| AC-608 | Playwright smoke (desktop + mobile) | Passes in CI | built; done when the `e2e` CI job has passed once on the pushed branch |
+| AC-608 | Playwright smoke (desktop + mobile) | Passes in CI | done (the `e2e` CI job passed on the pushed commit `f3f8b83`, 2026-11-29) |
 
 **Done when:** smoke passes on both viewports; untrusted content appears only as escaped text.
 
@@ -180,7 +180,7 @@ Depends on: N4.
 |---|---|---|---|
 | AC-701 | `case_embeddings` table and migration with HNSW index | Grants/RLS assertions still pass; RLS forced | done (migration `0005`, applied to the dev database; `pnpm db:live-check` passes) |
 | AC-702 | Embedding service (OpenAI `text-embedding-3-small`, 1536 dims) | Input built only from redacted public fields after gate pass; mock records exactly what it received | done |
-| AC-703 | Full-text search index | Keyword results over published cases only | done |
+| AC-703 | Full-text search index | Keyword results over published cases only; all-word matches first, then any-word matches up to the requested limit, ranked by words matched, no case twice | done |
 | AC-704 | Hybrid ranking (reciprocal rank fusion), resolved first | Ranking unit-tested | done |
 | AC-705 | Similar resolved cases on `POST /cases` response | Returned in the create response | done (`similar_resolved`; empty until a case is resolved, which needs N8) |
 | AC-706 | Re-embed job | Any re-redaction marks the case; cron re-embeds it | done (`/api/cron/reembed`; a changed text hash marks the case; scheduled in `vercel.json`, which Vercel runs on the production deployment only) |

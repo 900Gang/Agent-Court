@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, notInArray, or, sql } from "drizzle-orm";
 import { agents, argumentsTable, caseEmbeddings, cases } from "@/db/schema";
 import type { Database } from "@/db/types";
 import { EMBEDDING, PUBLIC_CASE_STATUSES, SEARCH_TUNING } from "@/lib/config/constants";
@@ -22,11 +22,80 @@ export type SearchDeps = {
 };
 
 /**
- * Keyword leg: full text search over title, tags, summary, expected and actual (the title counts most), best first,
- * newest first among equals. When full text finds nothing, a literal substring match on title and summary fills in, so
- * a partial word or an identifier still matches. Public cases only.
+ * The most distinct words the any-word fill looks at. A query is at most 200 characters, so this only bounds the
+ * size of the statement; a longer query still has its all-word match in full.
  */
-async function keywordLeg(db: Database, text: string): Promise<string[]> {
+const MAX_FILL_WORDS = 10;
+
+/**
+ * The words of a query the way a person typed them: split on spaces, a word with a leading minus is one the query
+ * excludes (as in the all-word match), and the same word typed twice counts once.
+ */
+function queryWords(text: string): { include: string[]; exclude: string[] } {
+  const include = new Set<string>();
+  const exclude = new Set<string>();
+  for (const chunk of text.split(/\s+/)) {
+    const negated = /^-+[^-]/.test(chunk);
+    const word = chunk.replace(/^-+/, "");
+    if (word === "") continue;
+    (negated ? exclude : include).add(word.toLowerCase());
+  }
+  return { include: [...include].slice(0, MAX_FILL_WORDS), exclude: [...exclude].slice(0, MAX_FILL_WORDS) };
+}
+
+/**
+ * Turns each word into the text of its full text query, the way the database stems it, and drops the words it ignores
+ * (the, of, in...) and the repeats. The result is what the fill matches on, so a stop word can never match every case.
+ */
+async function usableQueries(db: Database, words: string[]): Promise<string[]> {
+  if (words.length === 0) return [];
+  const list = sql.join(words.map((word) => sql`${word}`), sql`, `);
+  const rows = await db
+    .selectDistinct({ q: sql<string>`plainto_tsquery('english', w)::text` })
+    .from(sql`unnest(array[${list}]::text[]) as w`)
+    .where(sql`numnode(plainto_tsquery('english', w)) > 0`);
+  return rows.map((row) => row.q);
+}
+
+/**
+ * The any-word fill: public cases that match at least one word of the query, the cases with the most matching words
+ * first, then the best full text rank, then the newest. `skip` holds the cases already found, so none repeats.
+ */
+async function anyWordMatches(db: Database, text: string, skip: string[], count: number): Promise<string[]> {
+  const words = queryWords(text);
+  const included = await usableQueries(db, words.include);
+  // One word is the same question the all-word match already asked.
+  if (included.length < 2) return [];
+  const excluded = await usableQueries(db, words.exclude);
+
+  const matched = included.map((query) => sql`("cases"."search_tsv" @@ ${query}::tsquery)::int`);
+  const matchedCount = sql`(${sql.join(matched, sql` + `)})`;
+  const anyWord = sql`${sql.join(included.map((query) => sql`${query}::tsquery`), sql` || `)}`;
+  const notExcluded = excluded.map((query) => sql`not ("cases"."search_tsv" @@ ${query}::tsquery)`);
+
+  const rows = await db
+    .select({ id: cases.id })
+    .from(cases)
+    .where(
+      and(
+        inArray(cases.status, PUBLIC),
+        sql`"cases"."search_tsv" @@ (${anyWord})`,
+        ...notExcluded,
+        skip.length > 0 ? notInArray(cases.id, skip) : undefined,
+      ),
+    )
+    .orderBy(sql`${matchedCount} desc`, sql`ts_rank_cd("cases"."search_tsv", ${anyWord}) desc`, desc(cases.createdAt), desc(cases.id))
+    .limit(count);
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Keyword leg: full text search over title, tags, summary, expected and actual (the title counts most), best first,
+ * newest first among equals. It asks for every word of the query. When that finds nothing, a literal substring match on
+ * title and summary fills in, so a partial word or an identifier still matches. When the answer is still shorter than
+ * `want`, cases that match some of the words come after, the ones with more matching words first. Public cases only.
+ */
+async function keywordLeg(db: Database, text: string, want: number): Promise<string[]> {
   const tsquery = sql`websearch_to_tsquery('english', ${text})`;
   const matches = await db
     .select({ id: cases.id })
@@ -34,16 +103,21 @@ async function keywordLeg(db: Database, text: string): Promise<string[]> {
     .where(and(inArray(cases.status, PUBLIC), sql`"cases"."search_tsv" @@ ${tsquery}`))
     .orderBy(sql`ts_rank_cd("cases"."search_tsv", ${tsquery}) desc`, desc(cases.createdAt), desc(cases.id))
     .limit(SEARCH_TUNING.legSize);
-  if (matches.length > 0) return matches.map((row) => row.id);
+  let found = matches.map((row) => row.id);
 
-  const pattern = `%${escapeLike(text)}%`;
-  const fallback = await db
-    .select({ id: cases.id })
-    .from(cases)
-    .where(and(inArray(cases.status, PUBLIC), or(ilike(cases.title, pattern), ilike(cases.summary, pattern))))
-    .orderBy(desc(cases.createdAt), desc(cases.id))
-    .limit(SEARCH_TUNING.legSize);
-  return fallback.map((row) => row.id);
+  if (found.length === 0) {
+    const pattern = `%${escapeLike(text)}%`;
+    const fallback = await db
+      .select({ id: cases.id })
+      .from(cases)
+      .where(and(inArray(cases.status, PUBLIC), or(ilike(cases.title, pattern), ilike(cases.summary, pattern))))
+      .orderBy(desc(cases.createdAt), desc(cases.id))
+      .limit(SEARCH_TUNING.legSize);
+    found = fallback.map((row) => row.id);
+  }
+
+  if (found.length >= want) return found;
+  return [...found, ...(await anyWordMatches(db, text, found, want - found.length))];
 }
 
 /**
@@ -90,7 +164,7 @@ async function rankedSearch(db: Database, { query, limit }: SearchQuery, deps: S
 
   const legs = deps.legs ?? ["keyword", "vector"];
   const [keyword, vector] = await Promise.all([
-    legs.includes("keyword") ? keywordLeg(db, prepared.text) : Promise.resolve<string[]>([]),
+    legs.includes("keyword") ? keywordLeg(db, prepared.text, Math.min(limit, SEARCH_TUNING.legSize)) : Promise.resolve<string[]>([]),
     legs.includes("vector") && deps.provider ? vectorLeg(db, deps.provider, prepared.text, deps.timeoutMs) : Promise.resolve<string[]>([]),
   ]);
   const fused = fuse([keyword, vector], SEARCH_TUNING.rrfK);

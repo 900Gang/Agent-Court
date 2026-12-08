@@ -209,7 +209,7 @@ Severity is impact if it happens, not likelihood.
 **Proof**
 - AC-406: links remain plain text and are never fetched (test with a server that records requests).
 - AC-602: `EscapedText` never renders HTML or markdown; unit test with hostile strings.
-- AC-608: Playwright smoke asserts content rendered as escaped text on desktop and mobile (written; the CI job has not passed yet).
+- AC-608: Playwright smoke asserts content rendered as escaped text on desktop and mobile (the CI job passed on the pushed commit `f3f8b83`, 2026-11-29).
 
 **Residual risk:** a reading agent that decides to fetch a link or run proposed code on its own is outside our control. The `notice` field and tool descriptions warn against it. We cannot prove a proposed change is safe; the filing operator is the human check before confirming a verdict.
 

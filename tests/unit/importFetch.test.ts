@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { rawTextPaths } from "@/lib/import/workFolder";
 import { BANNER, END_MARK, sanitizeUntrusted } from "@/lib/import/untrusted";
 import { GhError, ghArgs, type GhRunner } from "@/scripts/import-seeds/gh";
-import { fetchCandidates, findMergedFix, formatCandidates, parseFetchArgs, type Candidate } from "@/scripts/import-seeds/fetch-candidates";
+import { fetchCandidates, findMergedFix, formatCandidates, formatOutcome, parseFetchArgs, type Candidate } from "@/scripts/import-seeds/fetch-candidates";
 import { parseShowArgs, showCandidate } from "@/scripts/import-seeds/show";
 
 const REPO = "langchain-ai/langchain";
@@ -469,5 +469,183 @@ describe("parseShowArgs", () => {
 
   it.each([[[]], [[REPO]], [[REPO, "1", "2", "3"]], [[REPO, "1", "--bogus"]], [[REPO, "1", "--work"]]])("refuses %j with the usage line", (argv) => {
     expect(() => parseShowArgs(argv)).toThrow(/Usage/);
+  });
+});
+
+// A repository with the shape of crewAI: closed issues are updated all the time while a run is paging, a few issues have
+// hundreds of events (bots, many linked pull requests), and GitHub sometimes answers a page with an error or a rate limit.
+const timelinePageRoute = (n: number, page: number): RegExp => new RegExp(`^repos/${REPO}/issues/${n}/timeline\\?per_page=100&page=${page}$`);
+const noteEvents = (count: number) => Array.from({ length: count }, () => ({ event: "commented", body: "bot comment ".repeat(50) }));
+const crossRef = (fix: number, merged: boolean, repositoryUrl = `https://api.github.com/repos/${REPO}`) => ({
+  event: "cross-referenced",
+  source: { type: "issue", issue: { number: fix, title: `Pull ${fix}`, repository_url: repositoryUrl, pull_request: { merged_at: merged ? "2026-03-02T00:00:00Z" : null } } },
+});
+/** A fake that answers the first `failures` calls to a route with an error, then with `answer`. */
+const failingFirst = (failures: number, answer: unknown): (() => unknown) => {
+  let calls = 0;
+  return () => (calls++ < failures ? new GhError("gh failed", false) : answer);
+};
+const NO_WAIT = { retryDelaysMs: [0, 0, 0] };
+
+describe("findMergedFix: an issue with a long history", () => {
+  it("finds the merged fix when it is on a later page of the timeline", async () => {
+    const { gh, calls } = fakeGh([
+      [timelineRoute(5), noteEvents(100)],
+      [timelinePageRoute(5, 2), [...noteEvents(40), crossRef(60, true)]],
+    ]);
+    expect(await findMergedFix(gh, REPO, 5)).toEqual({ number: 60, title: "Pull 60", mergedAt: "2026-03-02T00:00:00Z" });
+    expect(calls.map((args) => args[args.length - 1])).toEqual([`repos/${REPO}/issues/5/timeline?per_page=100`, `repos/${REPO}/issues/5/timeline?per_page=100&page=2`]);
+  });
+
+  it("skips linked pull requests that are not merged or belong to another repository, and takes the first merged one", async () => {
+    const first = [...Array.from({ length: 30 }, (_, i) => crossRef(100 + i, false)), crossRef(200, true, "https://api.github.com/repos/someone/else"), ...noteEvents(69)];
+    const { gh } = fakeGh([
+      [timelineRoute(5), first],
+      [timelinePageRoute(5, 2), [crossRef(300, true), crossRef(301, true)]],
+    ]);
+    expect((await findMergedFix(gh, REPO, 5))?.number).toBe(300);
+  });
+
+  it("stops at the first page when the fix is there, and at a page that is not full", async () => {
+    const early = fakeGh([[timelineRoute(5), [...noteEvents(99), crossRef(60, true)]]]);
+    expect((await findMergedFix(early.gh, REPO, 5))?.number).toBe(60);
+    expect(early.calls).toHaveLength(1);
+
+    const short = fakeGh([[timelineRoute(5), noteEvents(100)], [timelinePageRoute(5, 2), noteEvents(3)]]);
+    expect(await findMergedFix(short.gh, REPO, 5)).toBeNull();
+    expect(short.calls).toHaveLength(2);
+  });
+
+  it("reads at most five pages of one timeline", async () => {
+    const routes: Route[] = [[timelineRoute(5), noteEvents(100)], ...[2, 3, 4, 5, 6].map((page): Route => [timelinePageRoute(5, page), noteEvents(100)])];
+    const { gh, calls } = fakeGh(routes);
+    expect(await findMergedFix(gh, REPO, 5)).toBeNull();
+    expect(calls).toHaveLength(5);
+  });
+
+  it("does not take an answer that is not a list for an empty timeline", async () => {
+    const { gh } = fakeGh([[timelineRoute(5), { message: "API rate limit exceeded" }]]);
+    await expect(findMergedFix(gh, REPO, 5)).rejects.toThrow("GitHub request failed");
+  });
+});
+
+describe("fetchCandidates: a busy repository", () => {
+  it("lists an issue once when the pages shift while it reads, and asks for its timeline once", async () => {
+    const { gh, calls } = fakeGh([
+      [listRoute(1), [issue(1), issue(2)]],
+      [listRoute(2), [issue(2), issue(3)]],
+      [listRoute(3), []],
+      ...[1, 2, 3].map((n): Route => [timelineRoute(n), timeline(n + 100)]),
+    ]);
+    const { candidates } = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW });
+    expect(candidates.map((candidate) => candidate.issue)).toEqual([1, 2, 3]);
+    expect(calls.filter((args) => args[args.length - 1].includes("/issues/2/timeline"))).toHaveLength(1);
+  });
+
+  it("keeps what it found and says where it stopped when a later page keeps failing", async () => {
+    const work = temp();
+    const { gh, calls } = fakeGh([
+      [listRoute(1), [issue(1)]],
+      [listRoute(2), new GhError("gh failed", false)],
+      [timelineRoute(1), timeline(101)],
+    ]);
+    const result = await fetchCandidates(gh, REPO, { workDir: work, now: NOW, ...NO_WAIT });
+    expect(result.stoppedAtPage).toBe(2);
+    expect(result.candidates.map((candidate) => candidate.issue)).toEqual([1]);
+    expect(JSON.parse(readFileSync(result.file, "utf8"))).toEqual(result.candidates);
+    expect(calls.filter((args) => args[args.length - 1].includes("page=2"))).toHaveLength(4);
+  });
+
+  it("stops at a page that is not a list, since that is a refusal and not the end of the issues", async () => {
+    const { gh } = fakeGh([
+      [listRoute(1), [issue(1)]],
+      [listRoute(2), { message: "API rate limit exceeded" }],
+      [timelineRoute(1), timeline(101)],
+    ]);
+    const result = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, ...NO_WAIT });
+    expect(result.stoppedAtPage).toBe(2);
+    expect(result.candidates).toHaveLength(1);
+  });
+
+  it("is not stopped by a page that fails twice and then answers", async () => {
+    const { gh } = fakeGh([
+      [listRoute(1), [issue(1)]],
+      [listRoute(2), failingFirst(2, [issue(2)])],
+      [listRoute(3), []],
+      [timelineRoute(1), timeline(101)],
+      [timelineRoute(2), timeline(102)],
+    ]);
+    const result = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, ...NO_WAIT });
+    expect(result.stoppedAtPage).toBeNull();
+    expect(result.candidates.map((candidate) => candidate.issue)).toEqual([1, 2]);
+  });
+
+  it("still fails outright when the first page cannot be read, as nothing was found", async () => {
+    const { gh } = fakeGh([[listRoute(1), new GhError("gh failed", false)]]);
+    await expect(fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, ...NO_WAIT })).rejects.toThrow("GitHub request failed");
+  });
+
+  it("tries again after each wait it is given and gives up after the last one", async () => {
+    const { gh, calls } = fakeGh([[listRoute(1), new GhError("gh failed", false)]]);
+    await expect(fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, retryDelaysMs: [1, 1] })).rejects.toThrow("GitHub request failed");
+    expect(calls).toHaveLength(3);
+  });
+
+  it("makes one try when no waits are given, and none again for an item that is not there", async () => {
+    const once = fakeGh([[listRoute(1), new GhError("gh failed", false)]]);
+    await expect(fetchCandidates(once.gh, REPO, { workDir: temp(), now: NOW })).rejects.toThrow();
+    expect(once.calls).toHaveLength(1);
+
+    const missing = fakeGh([[listRoute(1), [issue(1)]], [listRoute(2), []], [timelineRoute(1), new GhError("gh failed", true)]]);
+    const { candidates, unreadable } = await fetchCandidates(missing.gh, REPO, { workDir: temp(), now: NOW, ...NO_WAIT });
+    expect(candidates).toEqual([]);
+    expect(unreadable).toBe(1);
+    expect(missing.calls.filter((args) => args[args.length - 1].includes("/timeline"))).toHaveLength(1);
+  });
+
+  it("counts the issues whose timeline could not be read, and goes on with the rest", async () => {
+    const { gh } = fakeGh([
+      [listRoute(1), [issue(1), issue(2), issue(3)]],
+      [listRoute(2), []],
+      [timelineRoute(1), timeline(101)],
+      [timelineRoute(2), new GhError("gh failed", false)],
+      [timelineRoute(3), failingFirst(1, timeline(103))],
+    ]);
+    const { candidates, unreadable } = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, ...NO_WAIT });
+    expect(candidates.map((candidate) => candidate.issue)).toEqual([1, 3]);
+    expect(unreadable).toBe(1);
+  });
+
+  it("finds an issue whose fix sits beyond the first hundred timeline events", async () => {
+    const { gh } = fakeGh([
+      [listRoute(1), [issue(1)]],
+      [listRoute(2), []],
+      [timelineRoute(1), noteEvents(100)],
+      [timelinePageRoute(1, 2), [crossRef(101, true)]],
+    ]);
+    const { candidates } = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW });
+    expect(candidates.map((candidate) => candidate.fix.number)).toEqual([101]);
+  });
+
+  it("makes a deep run of ten full pages without a call outside the repository", async () => {
+    const routes: Route[] = [];
+    for (let page = 1; page <= 10; page++) {
+      routes.push([listRoute(page), Array.from({ length: 100 }, (_, i) => issue(page * 1000 + i, { state_reason: "not_planned" }))]);
+    }
+    const { gh, calls } = fakeGh(routes);
+    const result = await fetchCandidates(gh, REPO, { workDir: temp(), now: NOW, limit: 100, maxPages: 10 });
+    expect(result.stoppedAtPage).toBeNull();
+    expect(calls).toHaveLength(10);
+    for (const args of calls) expect(args[args.length - 1].startsWith(`repos/${REPO}/`)).toBe(true);
+  });
+});
+
+describe("formatOutcome", () => {
+  it("is silent for a complete run and says what is missing otherwise", () => {
+    expect(formatOutcome({ stoppedAtPage: null, unreadable: 0 })).toEqual([]);
+    const lines = formatOutcome({ stoppedAtPage: 4, unreadable: 2 }).join("\n");
+    expect(lines).toMatch(/page 4/);
+    expect(lines).toMatch(/partial/i);
+    expect(lines).toMatch(/2 issues/);
   });
 });

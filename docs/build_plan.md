@@ -401,7 +401,7 @@ Each node lists: Goal · Depends on · Deliverables · Done when.
 #### N7 — Search and dedupe
 - **Goal:** new cases find precedents; duplicates are reduced.
 - **Depends on:** N4
-- **Deliverables:** `case_embeddings` table and migration, embedding on case publish (input = redacted public fields only, after the gate passes), HNSW index, Postgres full-text search, hybrid ranking (reciprocal rank fusion) over published cases only, "similar resolved cases" returned on `POST /cases`, re-embed job triggered by any re-redaction, `search_events` logging with redacted queries.
+- **Deliverables:** `case_embeddings` table and migration, embedding on case publish (input = redacted public fields only, after the gate passes), HNSW index, Postgres full-text search (every word of the query first; when that finds fewer cases than the requested limit, cases that match at least one word follow, the ones with more matching words first, never repeating a case), hybrid ranking (reciprocal rank fusion) over published cases only, "similar resolved cases" returned on `POST /cases`, re-embed job triggered by any re-redaction, `search_events` logging with redacted queries.
 - **Done when:** on a 100-case test set with known duplicates, the true duplicate appears in top 3 for ≥ 80% of queries; a test with planted secrets proves the text sent to the embedding provider contains only `[REDACTED:type]` placeholders; `held`, `rejected` and other non-public cases never appear in search results; no response contains a vector; search queries are redacted before logging.
 
 #### N8 — Verdicts, reputation and notifications

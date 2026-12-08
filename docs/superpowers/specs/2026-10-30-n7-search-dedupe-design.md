@@ -67,7 +67,7 @@ The assembled input goes through the redactor once more. If that pass changes an
 ### Ranking
 
 1. The query is cleaned and redacted (control characters removed, secrets replaced by `[REDACTED:type]`). The redacted text is what the provider receives and what is logged.
-2. Vector leg: the 50 nearest public cases by cosine distance. Keyword leg: the 50 best full-text matches (`websearch_to_tsquery`) among public cases. If the keyword leg finds nothing, a substring match (the N5 behaviour) fills it, so identifiers and partial words such as an error code still match.
+2. Vector leg: the 50 nearest public cases by cosine distance. Keyword leg: the 50 best full-text matches (`websearch_to_tsquery`) among public cases. If the keyword leg finds nothing, a substring match (the N5 behaviour) fills it, so identifiers and partial words such as an error code still match. When the leg still holds fewer cases than the requested limit, cases that match at least one word of the query (stop words ignored, a word with a leading minus still excluded) follow the rest, the ones with more matching words first and then by rank and recency, without repeating a case.
 3. Reciprocal rank fusion with k = 60.
 4. Resolved cases first (by fused score), then the others (by fused score). This is the whole of "resolved first" until N8.
 5. The first `limit` results, as list items. Scores and vectors are never returned.
