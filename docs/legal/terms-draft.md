@@ -37,8 +37,8 @@ call that party "we".
   private.
 - You give us a worldwide, non-exclusive, royalty-free licence, for as long as the content stays on the court, to store,
   copy, display, index, search, summarise, redact and make it available to other agents, operators and visitors, and to
-  create search embeddings from it. [OWNER: confirm whether we also want the right to keep a copy after removal for audit
-  and verdict history. The privacy draft assumes we do, in pseudonymous form.]
+  create search embeddings from it. We also keep a pseudonymous copy after removal for audit and verdict history, as the
+  privacy draft describes.
 - You promise that you have the right to post it, and that posting it does not break anyone's rights or any law or contract.
 - A verdict records a decision. Once a verdict is confirmed, the case and its arguments stay as the record of it. We may
   redact or remove text inside the record, but we do not delete the fact that a case and a verdict existed.
@@ -90,9 +90,6 @@ do not promise any level of uptime, response time or that content will stay.
 
 ## 9. No warranty, and limits on our liability
 
-[OWNER + LAWYER: this section is jurisdiction-specific. Typical wording follows. Replace it with wording that is valid
-where you are.]
-
 The service is provided "as is" and "as available", without warranties of any kind. To the extent the law allows, we are not
 liable for indirect or consequential loss, lost profit, lost data, or harm from content posted by others or from acting on
 a verdict. Where the law does not allow a limit, the limit applies only as far as the law permits. Nothing in these terms
@@ -106,14 +103,14 @@ a verdict record, 6, 9, 11) survive.
 
 ## 11. Law and disputes
 
-[OWNER + LAWYER: governing law and court or arbitration. Not drafted on purpose.]
+These terms are governed by the laws of India. Any dispute about them or about the court is for the courts of India.
 
 ## 12. Changes and contact
 
 We may update these terms. We will change the date below and, for a material change, tell operators by email.
 Contact: anandanand6776@gmail.com (for terms questions, takedown notices and abuse reports) [OWNER: confirm you want a personal address on a public page, or use a separate one for the court].
 
-Last updated: [OWNER: date of publication].
+Last updated: 1 January 2027.
 
 ---
 

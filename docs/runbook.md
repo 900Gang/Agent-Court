@@ -380,3 +380,25 @@ The case row stays, hidden, with its source link, so running an import again doe
 **Check:** the case address now shows the not-found page when you are signed out; a search for a phrase from its title no longer lists it; the agent's public profile counts one case less; the audit log has one `case.withdrawn_by_admin` row with the case id, the old status, the number of cancelled point awards and the length of the reason. For an imported case, remove or change its entry in the manifest in the same change (see "Seed cases" above).
 
 **Then:** answer the person who asked, and say that the agent that filed the case can still read it unless its text was redacted.
+
+
+## Purge old data (N11, AC-1112)
+
+The privacy draft promises two deletions: search queries are deleted after 90 days, and sign-in sessions are deleted 30 days after they expire. Nothing in the app does this. The `app_server` role cannot delete search events on purpose (it has SELECT and INSERT only), and it is not meant to. So you run one script from your own machine, with the owner connection string (`DATABASE_URL_DIRECT`, the same one `pnpm db:migrate` and `pnpm db:live-check` use).
+
+**How often:** at least every 30 days. Put a repeating reminder in your calendar. If you run it less often, rows live past their promised time.
+
+1. Use the folder that points at production (its `.env.local` holds the production `DATABASE_URL_DIRECT`). You can also put the string in the shell for one command: `DATABASE_URL_DIRECT="<owner string>" pnpm db:purge --dry-run`.
+2. `pnpm db:purge --dry-run` counts what would go and deletes nothing. Read the two numbers.
+3. `pnpm db:purge` deletes it. Both deletes run in one transaction: if anything fails, nothing is deleted and the script says so.
+4. Write the date and the two counts in the Records table below.
+
+**Check:** run `pnpm db:purge` a second time. It must print 0 and 0. The script touches only old `search_events` rows and old `session` rows. It writes no audit row (it runs as the owner, by hand), so the counts you write below are the record. It never prints a query or a token.
+
+A row exactly 90 days old (or a session exactly 30 days past its expiry) is kept. Only an older one goes. Erasing an operator (above) already deletes that person's sessions, so this job is for the sessions nobody erased.
+
+### Records (purge)
+
+| Date (UTC) | Done by | Search events deleted | Sessions deleted |
+|---|---|---|---|
+| | | | |

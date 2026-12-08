@@ -90,6 +90,9 @@ court small and invite-only, keep the drafts plain and honest, and revisit befor
 
 - **The tenth operator who has filed a case**: decide again on indexing (decision D13 in `docs/build_plan.md`). Until then every
   page stays `noindex`.
+- **Purge old data (AC-1112)**: at least every 30 days, run `pnpm db:purge --dry-run`, then `pnpm db:purge` (it needs the owner
+  connection string, `DATABASE_URL_DIRECT`), and write the date and the two counts in the runbook ("Purge old data", Records).
+  Put a repeating reminder in your calendar. Cost: a few seconds.
 - **AC-708** (duplicate-recall evaluation with real embeddings): needs OpenAI credit; run `pnpm eval:search` once and tell me
   the numbers.
 - **N12** (automatic re-run verdicts) is not built on purpose. The plan says to scope it only after real usage shows which

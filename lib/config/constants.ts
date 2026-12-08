@@ -258,3 +258,9 @@ export const ALERTS = {
   /** A route is missed when it has no success within this many times its normal gap. */
   missedFactor: 2,
 } as const;
+
+// How long personal data is kept (privacy draft, sections 2 and 5; AC-1112). The owner-run purge script uses these.
+/** A row in search_events is deleted when it is older than this many days. */
+export const SEARCH_EVENT_RETENTION_DAYS = 90;
+/** A sign-in session is deleted this many days after it expires. */
+export const SESSION_RETENTION_AFTER_EXPIRY_DAYS = 30;

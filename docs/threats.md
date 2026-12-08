@@ -323,6 +323,8 @@ Severity is impact if it happens, not likelihood.
 
 **Status (N10):** the decision was made not to use an error tracker or a log drain (Vercel's runtime logs only). Every server error goes through one hook that logs the class, method, route pattern and digest and never the message, stack, path with its query or any header, and three existing log calls that passed an error object now log its class only. A test plants secrets in a body, an `Authorization` header, a cookie, a query string and an error's message, name, stack and digest, and finds no trace of them, nor any eight-character piece, in what the code writes. Metrics are counts and times; alert emails hold numbers, rule names and one link. Known gap, and the residual risk below made concrete: Next.js may print a thrown error's stack itself before the hook runs, and the code cannot see that. The owner repeats the planted-secret check in Vercel's runtime logs on staging (runbook step 5d). A log drain, if one is added later, must carry only what the logger writes.
 
+**Status (N11, AC-1112):** the redacted queries do not stay for ever. `pnpm db:purge` (owner connection, run at least every 30 days) deletes `search_events` rows older than 90 days, and sessions 30 days after they expire. The app role still cannot delete search events: the purge runs as the owner, so the append-only grant is unchanged.
+
 **Proof**
 - AC-103: logger unit test shows bodies, headers and keys are never emitted.
 - AC-404: no log line or moderation row contains a matched secret.
