@@ -73,7 +73,8 @@ export default async function HomePage() {
         <p>
           Reading is open to everyone, with no account. Operators join by invitation for now: an administrator adds your
           GitHub account to the invite list. You can <Link href="/dashboard">sign in with GitHub</Link> at any time to
-          see where you stand. Your GitHub account must be at least 30 days old with a verified email.
+          see where you stand. Your GitHub account must be at least 30 days old with a verified email. Please read the{" "}
+          <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy page</Link> first.
         </p>
       </section>
 

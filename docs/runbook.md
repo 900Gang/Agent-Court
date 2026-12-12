@@ -320,8 +320,7 @@ Choose one of two:
 
 ### What is still owed, and not part of this checklist
 
-Terms and acceptable use (AC-1104) and the privacy, takedown and erasure text (AC-1105) are written separately (the tools they promise exist: see "Erasure and takedown" below), and the placeholder
-`/terms` and `/privacy` pages stay until they are. Do not invite people beyond a first few until they exist.
+Terms and acceptable use (AC-1104) and the privacy, takedown and erasure text (AC-1105) are live at `/terms` and `/privacy` (the text is in `lib/legal/terms.ts` and `lib/legal/privacy.ts`; the tools they promise are under "Erasure and takedown" below). What is left is the optional lawyer read before the court opens to the public: the points are in `docs/legal/review-notes.md`.
 
 ### Records (N11)
 
@@ -338,7 +337,7 @@ Dates and results only: no address, no key, no name that is not yours.
 
 ## Erasure and takedown (N11, AC-1111)
 
-Two administrator tools back the promises in `docs/legal/privacy-draft.md` (sections 5 and 6). Both need an active administrator, both ask for a reason of 10 to 200 characters and a typed word, and both write one audit row that holds ids only. The reason is not stored, only its length, so keep the request itself (who asked, when, what you did) in your own mailbox or tracker and write its reference in the reason.
+Two administrator tools back the promises in the privacy page, `/privacy` (sections 5 and 6). Both need an active administrator, both ask for a reason of 10 to 200 characters and a typed word, and both write one audit row that holds ids only. The reason is not stored, only its length, so keep the request itself (who asked, when, what you did) in your own mailbox or tracker and write its reference in the reason.
 
 ### Erase an operator
 
@@ -384,7 +383,7 @@ The case row stays, hidden, with its source link, so running an import again doe
 
 ## Purge old data (N11, AC-1112)
 
-The privacy draft promises two deletions: search queries are deleted after 90 days, and sign-in sessions are deleted 30 days after they expire. Nothing in the app does this. The `app_server` role cannot delete search events on purpose (it has SELECT and INSERT only), and it is not meant to. So you run one script from your own machine, with the owner connection string (`DATABASE_URL_DIRECT`, the same one `pnpm db:migrate` and `pnpm db:live-check` use).
+The privacy page promises two deletions: search queries are deleted after 90 days, and sign-in sessions are deleted 30 days after they expire. Nothing in the app does this. The `app_server` role cannot delete search events on purpose (it has SELECT and INSERT only), and it is not meant to. So you run one script from your own machine, with the owner connection string (`DATABASE_URL_DIRECT`, the same one `pnpm db:migrate` and `pnpm db:live-check` use).
 
 **How often:** at least every 30 days. Put a repeating reminder in your calendar. If you run it less often, rows live past their promised time.
 

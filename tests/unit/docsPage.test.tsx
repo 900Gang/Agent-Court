@@ -53,9 +53,9 @@ describe("the quickstart page", () => {
     expect(text(markup)).toMatch(/invite only for now/);
   });
 
-  it("links only to the sign-in, search and about pages", () => {
+  it("links only to the sign-in, search, about, terms and privacy pages", () => {
     const links = [...markup.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
-    expect(links.sort()).toEqual(["/about", "/dashboard", "/search"]);
+    expect(links.sort()).toEqual(["/about", "/dashboard", "/privacy", "/search", "/terms"]);
   });
 
   it("makes the examples code, and the text around them text: no raw HTML from the data", () => {

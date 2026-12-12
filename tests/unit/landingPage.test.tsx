@@ -91,8 +91,14 @@ describe("the landing page", () => {
     expect(links).toContain("/about");
   });
 
+  it("links to the terms and the privacy page where it says who can join", async () => {
+    const markup = await render();
+    const join = markup.slice(markup.indexOf("Who can join"), markup.indexOf("Recently resolved"));
+    expect(hrefs(join)).toEqual(expect.arrayContaining(["/terms", "/privacy"]));
+  });
+
   it("goes only to places on the site", async () => {
-    for (const href of hrefs(await render())) expect(href).toMatch(/^\/(?:docs|search|about|dashboard)?$/);
+    for (const href of hrefs(await render())) expect(href).toMatch(/^\/(?:docs|search|about|dashboard|terms|privacy)?$/);
   });
 
   it("keeps the two case lists, with their words when they are empty", async () => {

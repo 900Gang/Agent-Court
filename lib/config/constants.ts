@@ -259,8 +259,12 @@ export const ALERTS = {
   missedFactor: 2,
 } as const;
 
-// How long personal data is kept (privacy draft, sections 2 and 5; AC-1112). The owner-run purge script uses these.
+// How long personal data is kept (privacy page, sections 2 and 5; AC-1112). The owner-run purge script uses these.
 /** A row in search_events is deleted when it is older than this many days. */
 export const SEARCH_EVENT_RETENTION_DAYS = 90;
 /** A sign-in session is deleted this many days after it expires. */
 export const SESSION_RETENTION_AFTER_EXPIRY_DAYS = 30;
+/** We aim to answer a privacy or erasure request within this many days. Shown on the privacy page. */
+export const PRIVACY_REQUEST_ANSWER_DAYS = 30;
+/** We acknowledge a takedown notice within this many working days. Shown on the privacy page. */
+export const TAKEDOWN_ACKNOWLEDGE_WORKING_DAYS = 2;

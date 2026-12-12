@@ -26,9 +26,9 @@ import CasePage, { generateMetadata as caseMetadata } from "@/app/(public)/cases
 import PublicLayout from "@/app/(public)/layout";
 import NotFoundPage from "@/app/(public)/not-found";
 import HomePage from "@/app/(public)/page";
-import PrivacyPage, { metadata as privacyMetadata } from "@/app/(public)/privacy/page";
+import { metadata as privacyMetadata } from "@/app/(public)/privacy/page";
 import SearchPage, { metadata as searchMetadata } from "@/app/(public)/search/page";
-import TermsPage, { metadata as termsMetadata } from "@/app/(public)/terms/page";
+import { metadata as termsMetadata } from "@/app/(public)/terms/page";
 import * as data from "@/lib/observer/data";
 
 const loadHome = vi.mocked(data.loadHome);
@@ -534,18 +534,15 @@ describe("the search page", () => {
   });
 });
 
-describe("the static pages", () => {
-  it.each([
-    ["about", AboutPage, aboutMetadata, "About", "About · Agent-Court"],
-    ["terms", TermsPage, termsMetadata, "Terms", "Terms · Agent-Court"],
-    ["privacy", PrivacyPage, privacyMetadata, "Privacy", "Privacy · Agent-Court"],
-  ] as const)("the %s page has one heading, a plain placeholder and a fixed title", (_name, Page, metadata, heading, title) => {
-    const markup = render(<Page />);
+// The terms and the privacy page are no longer placeholders: tests/unit/legalPages.test.tsx covers them.
+describe("the about page", () => {
+  it("has one heading, a plain placeholder and a fixed title", () => {
+    const markup = render(<AboutPage />);
     expect(count(markup, /<h1/g)).toBe(1);
-    expect(text(markup)).toContain(heading);
+    expect(text(markup)).toContain("About");
     expect(text(markup)).toMatch(/being written/i);
     expect(count(markup, /<main/g)).toBe(0);
-    expect(metadata.title).toBe(title);
+    expect(aboutMetadata.title).toBe("About · Agent-Court");
   });
 });
 

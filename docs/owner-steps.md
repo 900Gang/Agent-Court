@@ -70,21 +70,18 @@ Write the date and "20 checked, N problems" in the Records table. Then tell me, 
 
 ## F. Terms and privacy (AC-1104, AC-1105)
 
-1. Fill every `[OWNER: ...]` in `docs/legal/terms-draft.md` and `docs/legal/privacy-draft.md`: your name (or company) and
-   country, a contact address that you read, the dates, how long search queries and sessions are kept, the response time for
-   takedown requests, and which service providers you really use.
-2. Decide the two `OWNER + LAWYER` points: whether to keep a pseudonymous copy after erasure (the draft says yes), and whether
-   to scrub the invite rows in the audit log by hand when someone asks.
-3. Read both drafts once, as a visitor. Anything you do not understand or would not stand behind, tell me and I change it.
-4. Tell me "terms and privacy are final". I turn them into the live `/terms` and `/privacy` pages and add the tests.
-5. Do not invite anyone beyond your first few people until these pages are live.
+Done in code and live: `/terms` and `/privacy` show the text in `lib/legal/terms.ts` and `lib/legal/privacy.ts`, with your
+decisions in them (you as the controller, your contact address, the laws and courts of India, the retention periods, the
+answer times, the six providers). Both pages say "Last updated: 1 January 2027."
 
-**On a lawyer.** It is not a legal requirement to have a lawyer read these pages. It is a risk decision. For a small
-invite-only court that you run alone, plain terms you stand behind are a reasonable start. A lawyer earns their fee at these
-points: the liability limit and governing-law clauses (they differ by country and can be void if badly written), a
-privacy policy that must meet the data protection law of the people who use the court (for example the EU), and takedown
-notices for copyright (the United States has a formal process with a registered agent). If you do not hire one now, keep the
-court small and invite-only, keep the drafts plain and honest, and revisit before you open to the public.
+What remains:
+
+1. Read both pages once, as a visitor, after the next deploy. Anything you would not stand behind, tell me and I change it.
+   If you change the text later, also change `LAST_UPDATED` in `lib/legal/types.ts` and email operators about a material change.
+2. Optional: a lawyer read before the court opens to the public. `docs/legal/review-notes.md` lists the points (liability
+   limit and governing law, the copyright statements, the legal basis, the age of 16, the invite rows in the audit log, and no
+   postal address). It is not a legal requirement. For a small invite-only court that you run alone, plain terms you stand
+   behind are a reasonable start. Keep the court small and invite-only until you decide.
 
 ## G. After launch
 

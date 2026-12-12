@@ -389,6 +389,11 @@ a.btn {
   text-decoration: none;
 }
 
+/* A wide table scrolls inside its own box instead of pushing the page sideways. */
+.table-scroll {
+  overflow-x: auto;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;

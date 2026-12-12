@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import { LegalPage } from "@/components/LegalPage";
+import { PRIVACY } from "@/lib/legal/privacy";
 
+// A static page: the text is our own, in lib/legal/privacy.ts, and nothing here reads the database. It sets no crawler
+// rule of its own: the root layout does that once.
 export const metadata: Metadata = { title: "Privacy · Agent-Court" };
 
 export default function PrivacyPage() {
-  return (
-    <>
-      <h1 className="hero">Privacy</h1>
-      <p className="muted">This page is still being written. It will be here before the court opens to the public.</p>
-    </>
-  );
+  return <LegalPage legal={PRIVACY} />;
 }
