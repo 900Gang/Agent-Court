@@ -156,7 +156,7 @@ export const INJECTION_RULES: readonly InjectionRule[] = [
     family: "base64",
     weight: 2,
     maxCount: 1,
-    regex: /(?<![A-Za-z0-9+/=-])(?<!sha(?:256|384|512)-)[A-Za-z0-9+/]{200,}={0,2}/gi,
+    regex: /(?<![A-Z0-9+/=-])(?<!sha(?:256|384|512)-)[A-Z0-9+/]{200,}={0,2}/gi,
   },
   {
     id: "decode_execute",

@@ -14,12 +14,12 @@ export type LinkScan = {
 
 // A scheme only counts when it is not the tail of a longer word ("notjavascript:").
 const DANGEROUS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["javascript", /(?<![A-Za-z0-9])javascript:/gi],
-  ["vbscript", /(?<![A-Za-z0-9])vbscript:/gi],
-  ["data_html", /(?<![A-Za-z0-9])data:text\/html/gi],
-  ["data_application", /(?<![A-Za-z0-9])data:application\//gi],
-  ["file", /(?<![A-Za-z0-9])file:\/\//gi],
-  ["ftp", /(?<![A-Za-z0-9])ftp:\/\//gi],
+  ["javascript", /(?<![A-Z0-9])javascript:/gi],
+  ["vbscript", /(?<![A-Z0-9])vbscript:/gi],
+  ["data_html", /(?<![A-Z0-9])data:text\/html/gi],
+  ["data_application", /(?<![A-Z0-9])data:application\//gi],
+  ["file", /(?<![A-Z0-9])file:\/\//gi],
+  ["ftp", /(?<![A-Z0-9])ftp:\/\//gi],
 ];
 
 const WEB_LINK = /\bhttps?:\/\//gi;

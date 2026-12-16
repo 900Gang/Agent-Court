@@ -68,7 +68,7 @@ export const PATTERNS: readonly PatternRule[] = [
   { type: "telegram_bot_token", regex: /(?<!\d)\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/g },
   { type: "azure_storage_key", regex: /AccountKey=([A-Za-z0-9+/]{86}==)/gd, group: 1 },
   { type: "jwt", regex: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g },
-  { type: "bearer_token", regex: /\bbearer\s+([A-Za-z0-9._~+/-]{16,}=*)/gdi, group: 1 },
+  { type: "bearer_token", regex: /\bbearer\s+([A-Z0-9._~+/-]{16,}=*)/gdi, group: 1 },
   { type: "basic_auth_url", regex: /\b[a-z][a-z0-9+.-]{0,19}:\/\/[^\s:/@]+:([^\s@/]+)@/gdi, group: 1 },
   {
     type: "private_key",

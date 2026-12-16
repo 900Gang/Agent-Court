@@ -115,7 +115,7 @@ function contextSpans(text: string, out: Span[]): void {
 // ---- command-line flags (--password hunter22, --api-key=...) and curl --user name:password
 
 const CLI_FLAG =
-  /(?<![A-Za-z0-9_-])--?(?:password|passwd|pwd|passphrase|token|secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret)(?:[ \t]+|=)(?:"([^"\n]{6,256})"|'([^'\n]{6,256})'|([^\s"']{6,256}))/gid;
+  /(?<![A-Z0-9_-])--?(?:password|passwd|pwd|passphrase|token|secret|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret)(?:[ \t]+|=)(?:"([^"\n]{6,256})"|'([^'\n]{6,256})'|([^\s"']{6,256}))/gid;
 const CURL_USER =
   /\b(?:curl|wget|http|https|httpie)\b[^\n|]{0,200}?\s(?:-u|--user|--proxy-user)(?:[ \t]+|=)["']?[^\s:"'@]{1,64}:([^\s"']{4,128})/gid;
 

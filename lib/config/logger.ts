@@ -20,7 +20,7 @@ function isSensitiveKey(key: string): boolean {
 }
 
 const STRING_PATTERNS: Array<[RegExp, string]> = [
-  [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`],
+  [/\bBearer\s+[A-Z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`],
   [/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g, REDACTED],
   [/\bac_(?:live|test)_[A-Za-z0-9]{8,}/g, REDACTED],
   [/([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@/]+@/gi, `$1${REDACTED}@`],
