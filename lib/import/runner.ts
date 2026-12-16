@@ -182,7 +182,7 @@ export function formatImportReport(report: ImportReport): string {
   lines.push(
     `total=${report.total} skippedByLimit=${report.skippedByLimit} valid=${report.valid} invalid=${report.invalid.length} duplicates=${report.duplicates.length} refused=${report.refused.length} failed=${report.failed.length} wouldImport=${report.wouldImport} imported=${report.imported}`,
   );
-  for (const [repository, count] of Object.entries(report.perRepository).sort()) lines.push(`  ${repository}: ${count}`);
+  for (const [repository, count] of Object.entries(report.perRepository).sort(([a], [b]) => (a < b ? -1 : 1))) lines.push(`  ${repository}: ${count}`);
   for (const item of report.invalid) {
     for (const [field, message] of Object.entries(item.rules)) lines.push(`invalid ${entryLabel(item.position, item.issue)}: ${field}: ${message}`);
   }
